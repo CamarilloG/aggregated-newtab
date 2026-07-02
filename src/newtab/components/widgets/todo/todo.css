@@ -1,0 +1,288 @@
+/* 待办组件样式（子 agent 扩展）。
+   复用 theme.css 的液态玻璃 token 与既有 .tile-todo/.tick/.we-todo-* 类，
+   新类名统一 wx-todo- 前缀。Tile 适配小/中/大尺寸，列表超出内部滚动。 */
+
+/* ---------- Tile 磁贴 ---------- */
+.wx-todo-tile {
+  height: 100%;
+  min-height: 0;
+}
+.wx-todo-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.wx-todo-hidebtn {
+  border: 1px solid var(--glass-border);
+  background: var(--surface);
+  color: var(--text-dim);
+  border-radius: var(--radius-pill);
+  padding: 2px 9px;
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.wx-todo-hidebtn:hover {
+  background: var(--surface-hover);
+}
+.wx-todo-hidebtn.on {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+}
+
+/* 磁贴内列表区域：占据剩余空间并在超出时内部滚动 */
+.wx-todo-tile-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 2px -4px 0;
+  padding: 0 4px;
+}
+.wx-todo-tile-form {
+  flex-shrink: 0;
+}
+
+/* 一行待办：勾选 + 色点 + 文本 + 截止 + 删除 */
+.wx-todo-row {
+  gap: 8px;
+}
+.wx-todo-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wx-todo-text.done-text {
+  text-decoration: line-through;
+  color: var(--text-faint);
+}
+
+/* 优先级色点 */
+.wx-todo-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+/* 截止日期徽标 */
+.wx-todo-due {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-dim);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-pill);
+  padding: 1px 8px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.wx-todo-due.overdue {
+  color: #fff;
+  background: var(--live);
+  border-color: transparent;
+}
+
+/* 进度条（磁贴 + 面板通用） */
+.wx-todo-progress {
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  margin: 4px 0 6px;
+}
+.wx-todo-progress-bar {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--accent-2), var(--accent));
+  transition: width 0.3s ease;
+}
+
+/* 「管理全部」入口 */
+.wx-todo-manage {
+  flex-shrink: 0;
+  margin-top: 6px;
+  align-self: flex-start;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 12px;
+  padding: 2px 0;
+}
+.wx-todo-manage:hover {
+  text-decoration: underline;
+}
+
+/* 小尺寸：隐藏「隐藏完成」按钮与管理入口，压缩字号，节省空间 */
+.widget-slot.size-small .wx-todo-hidebtn,
+.widget-slot.size-small .wx-todo-manage,
+.widget-slot.size-small .wx-todo-due {
+  display: none;
+}
+.widget-slot.size-small .wx-todo-row {
+  padding: 5px 0;
+  font-size: 12.5px;
+}
+
+/* ---------- Panel 面板 ---------- */
+.wx-todo-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 进度统计 */
+.wx-todo-stat-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.wx-todo-stat-num {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.wx-todo-stat-num .faint {
+  font-size: 15px;
+  font-weight: 400;
+}
+.wx-todo-panel .wx-todo-progress {
+  height: 7px;
+  margin: 0;
+}
+
+/* 添加区 */
+.wx-todo-addbox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wx-todo-draft {
+  gap: 6px;
+}
+.wx-todo-draft-lbl {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.wx-todo-date {
+  font-size: 12.5px;
+  color-scheme: dark;
+}
+
+/* 工具栏：过滤 + 排序 */
+.wx-todo-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-top: 1px dashed var(--glass-border);
+  border-bottom: 1px dashed var(--glass-border);
+  padding: 10px 0;
+}
+.wx-todo-seg {
+  gap: 6px;
+}
+.wx-todo-sort {
+  gap: 8px;
+}
+.wx-todo-select {
+  background: var(--surface);
+  border: 1px solid var(--glass-border);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 12.5px;
+  outline: none;
+}
+.wx-todo-select option {
+  background: var(--wall-base-1);
+  color: var(--text);
+}
+
+/* 任务列表 */
+.wx-todo-list {
+  display: flex;
+  flex-direction: column;
+}
+.wx-todo-panel-item {
+  border-bottom: 1px dashed var(--glass-border);
+  padding: 4px 0;
+}
+.wx-todo-panel-item:last-child {
+  border-bottom: none;
+}
+.wx-todo-panel-item.overdue .wx-todo-text {
+  color: var(--text);
+}
+.wx-todo-panel-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 14px;
+}
+.wx-todo-panel-main .wx-todo-text {
+  white-space: normal;
+  overflow: visible;
+}
+
+.wx-todo-iconbtn {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 15px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+.wx-todo-iconbtn:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+.wx-todo-iconbtn.on {
+  color: var(--accent);
+}
+.wx-todo-iconbtn.danger:hover {
+  color: var(--live);
+}
+
+/* 单项内联编辑器 */
+.wx-todo-editor {
+  padding: 8px 0 12px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wx-todo-editor .set-field {
+  margin-bottom: 0;
+}
+.wx-todo-editor-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wx-todo-editor .row {
+  gap: 16px;
+  align-items: flex-start;
+}
+.wx-todo-note {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  line-height: 1.5;
+}
+
+/* 备注预览 */
+.wx-todo-note-preview {
+  font-size: 12.5px;
+  color: var(--text-faint);
+  padding: 0 0 6px 30px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}

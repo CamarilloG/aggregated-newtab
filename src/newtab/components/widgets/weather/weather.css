@@ -1,0 +1,240 @@
+/* 天气组件样式（应用级）。复用液态玻璃 token 与既有 .ww- / .wf- / .we- 类，
+   新类名统一前缀 wx-weather-。 */
+
+/* ───────────── Tile ───────────── */
+.wx-weather-tile {
+  justify-content: flex-start;
+}
+.wx-weather-tile-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+.wx-weather-tile-main .ico {
+  font-size: 34px;
+  line-height: 1;
+}
+.wx-weather-tile-main .big {
+  font-size: 40px;
+  line-height: 1;
+}
+.wx-weather-tile-extra {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+
+/* 小尺寸：更紧凑 */
+.size-small .wx-weather-tile-main .ico {
+  font-size: 24px;
+}
+.size-small .wx-weather-tile-main .big {
+  font-size: 30px;
+}
+
+/* ───────────── Panel 容器 ───────────── */
+.wx-weather-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wx-weather-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 顶部搜索 + 单位切换 */
+.wx-weather-topbar {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.wx-weather-search {
+  position: relative;
+  flex: 1;
+}
+.wx-weather-search-input {
+  width: 100%;
+}
+.wx-weather-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  background: rgba(12, 16, 28, 0.96);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--glass-shadow);
+  overflow: hidden;
+  max-height: 240px;
+  overflow-y: auto;
+  backdrop-filter: blur(var(--blur));
+}
+.wx-weather-result {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 9px 12px;
+  font-size: 13px;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+.wx-weather-result:hover {
+  background: var(--surface-hover);
+}
+.wx-weather-result-msg {
+  padding: 9px 12px;
+  font-size: 12.5px;
+}
+.wx-weather-unit {
+  flex-shrink: 0;
+}
+.wx-weather-unit button {
+  min-width: 38px;
+}
+
+.wx-weather-retry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 当前详情卡 */
+.wx-weather-now {
+  margin-bottom: 4px;
+}
+
+/* 指标网格（体感/湿度/风/气压/UV/日出日落） */
+.wx-weather-metrics,
+.wx-weather-air-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  gap: 8px;
+}
+.wx-weather-metric,
+.wx-weather-air-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+}
+.wx-weather-metric-label {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+.wx-weather-metric-value {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* 分区标题 */
+.wx-weather-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wx-weather-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-dim);
+  letter-spacing: 0.4px;
+}
+
+/* 逐时图 */
+.wx-weather-hourly-scroll {
+  overflow-x: auto;
+  padding-bottom: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+}
+.wx-weather-hourly-svg {
+  display: block;
+}
+.wx-weather-temp-line {
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.wx-weather-temp-dot {
+  fill: var(--accent);
+}
+.wx-weather-pop-bar {
+  fill: var(--accent-2);
+  opacity: 0.35;
+}
+.wx-weather-hourly-temp {
+  fill: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+}
+.wx-weather-hourly-ico {
+  font-size: 13px;
+}
+.wx-weather-hourly-time {
+  fill: var(--text-faint);
+  font-size: 10.5px;
+}
+
+/* 空气质量 */
+.wx-weather-air {
+  display: flex;
+  gap: 12px;
+  align-items: stretch;
+}
+.wx-weather-aqi {
+  flex-shrink: 0;
+  width: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--glass-border);
+  background: var(--surface);
+}
+.wx-weather-aqi-num {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+}
+.wx-weather-aqi-lvl {
+  font-size: 13px;
+  font-weight: 600;
+}
+.wx-weather-aqi-cap {
+  font-size: 10px;
+  color: var(--text-faint);
+}
+.wx-weather-air-grid {
+  flex: 1;
+  grid-template-columns: repeat(2, 1fr);
+}
+
+/* 7 日预报：在既有 .wf-row 上加降水概率列 */
+.wx-weather-forecast .wf-row {
+  gap: 8px;
+}
+.wx-weather-pop {
+  min-width: 44px;
+  text-align: right;
+  font-size: 11.5px;
+  color: var(--accent-2);
+  white-space: nowrap;
+}

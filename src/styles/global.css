@@ -1,0 +1,134 @@
+@import './theme.css';
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter',
+    'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  color: var(--text);
+  background: linear-gradient(160deg, var(--wall-base-1), var(--wall-base-2));
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* Apple 风壁纸：基础渐变 + 三团缓慢漂移的彩色光晕，托起玻璃质感 */
+.app-bg {
+  position: relative;
+  min-height: 100vh;
+  isolation: isolate;
+}
+/* 彩色光晕仅在「渐变」背景模式显示（其余模式由 BackgroundLayer 渲染图片/纯色） */
+.app-bg::before {
+  content: '';
+  position: fixed;
+  inset: -25%;
+  z-index: -1;
+  background:
+    radial-gradient(42% 42% at 22% 28%, var(--bloom-1), transparent 60%),
+    radial-gradient(38% 38% at 82% 18%, var(--bloom-2), transparent 60%),
+    radial-gradient(44% 44% at 62% 82%, var(--bloom-3), transparent 62%);
+  filter: blur(40px) saturate(130%);
+  animation: drift 26s ease-in-out infinite alternate;
+}
+html:not([data-bg='gradient']) .app-bg::before {
+  display: none;
+}
+
+/* 背景层（图片 / 纯色）+ 可读性遮罩 */
+.bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.bg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+@keyframes drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  to {
+    transform: translate3d(-2%, -5%, 0) scale(1.1) rotate(4deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-bg::before {
+    animation: none;
+  }
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 液态玻璃材质：所有卡片/面板的基类 */
+.lg {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  backdrop-filter: blur(var(--blur)) saturate(var(--glass-saturation));
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--glass-saturation));
+  box-shadow: var(--glass-shadow), var(--glass-inset);
+}
+.lg-strong {
+  background: var(--glass-strong);
+}
+
+.muted {
+  color: var(--text-dim);
+}
+.faint {
+  color: var(--text-faint);
+}
+
+/* 占位徽标 */
+.placeholder-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  line-height: 1;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(8px);
+}

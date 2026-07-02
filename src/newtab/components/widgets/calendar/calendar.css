@@ -1,0 +1,192 @@
+/* 日历组件样式（子 agent 扩展）。前缀 wx-calendar-，复用液态玻璃 token 与 .cal-* 类。 */
+
+/* ── 磁贴 Tile ───────────────────────────────── */
+.wx-calendar-tile {
+  cursor: pointer;
+  position: relative;
+}
+.wx-calendar-toggle {
+  cursor: pointer;
+  user-select: none;
+}
+.wx-calendar-toggle:hover {
+  color: var(--text);
+}
+.wx-calendar-lunar {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-dim);
+  letter-spacing: 0.5px;
+}
+.wx-calendar-badge {
+  margin-top: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--live);
+  border: 1px solid rgba(255, 77, 109, 0.4);
+  background: rgba(255, 77, 109, 0.1);
+  border-radius: var(--radius-pill);
+  padding: 2px 10px;
+}
+/* 小尺寸：压缩日号，隐藏农历/待办以免溢出 */
+.wx-calendar-tile.size-small .cal-day {
+  font-size: 30px;
+}
+.wx-calendar-tile.size-small .wx-calendar-lunar,
+.wx-calendar-tile.size-small .wx-calendar-badge {
+  display: none;
+}
+/* 中尺寸：略缩日号，只保留农历一行 */
+.wx-calendar-tile.size-medium .cal-day {
+  font-size: 36px;
+}
+.wx-calendar-tile.size-medium .wx-calendar-badge {
+  margin-top: 6px;
+}
+
+/* ── 详情 Panel ──────────────────────────────── */
+.wx-calendar-panel {
+  display: flex;
+  flex-direction: column;
+}
+.wx-calendar-jump {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+.wx-calendar-jinput {
+  width: 62px;
+  border: 1px solid var(--glass-border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 12.5px;
+  text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.wx-calendar-jinput::-webkit-outer-spin-button,
+.wx-calendar-jinput::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.wx-calendar-jsep {
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+
+/* 月视图网格：格子含公历+农历两行，故取消 .cal-cell 的正方比例 */
+.wx-calendar-grid .wx-calendar-cell {
+  aspect-ratio: auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 6px 0 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.wx-calendar-grid .wx-calendar-cell:hover {
+  background: var(--glass-hover);
+}
+.wx-calendar-solar {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.wx-calendar-sub {
+  font-size: 10px;
+  line-height: 1.1;
+  color: var(--text-faint);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wx-calendar-sub.fest {
+  color: var(--live);
+}
+/* 便签圆点标记 */
+.wx-calendar-dot {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+/* 选中态（非今日时用描边表示） */
+.wx-calendar-cell.wx-calendar-selected {
+  border-color: var(--accent);
+}
+/* 今日高亮（复用 .cal-cell.today 的 accent 底色）：白字，农历副行也转白 */
+.wx-calendar-grid .cal-cell.today .wx-calendar-sub {
+  color: rgba(255, 255, 255, 0.82);
+}
+.wx-calendar-grid .cal-cell.today .wx-calendar-sub.fest {
+  color: #fff;
+}
+.wx-calendar-grid .cal-cell.today .wx-calendar-dot {
+  background: #fff;
+}
+/* 今日同时被选中时，用更亮描边区分 */
+.wx-calendar-grid .cal-cell.today.wx-calendar-selected {
+  border-color: rgba(255, 255, 255, 0.85);
+}
+
+/* ── 选中日详情 + 便签 ──────────────────────────── */
+.wx-calendar-detail {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--glass-border);
+}
+.wx-calendar-detail-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 10px;
+}
+.wx-calendar-detail-date {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.wx-calendar-detail-lunar {
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+.wx-calendar-detail-fest {
+  color: var(--live);
+  font-weight: 600;
+}
+.wx-calendar-note {
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+  border: 1px solid var(--glass-border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  font-family: inherit;
+}
+.wx-calendar-note::placeholder {
+  color: var(--text-faint);
+}
+.wx-calendar-note-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}

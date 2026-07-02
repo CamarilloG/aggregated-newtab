@@ -1,0 +1,219 @@
+/* 一言组件样式（前缀 wx-hitokoto-，复用液态玻璃 token 与既有 .hk- / .tile-mini 类）。 */
+
+/* ---------- Tile ---------- */
+.tile-hitokoto .tile-head span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.wx-hitokoto-tag {
+  font-size: 10.5px;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: var(--radius-pill);
+  color: var(--text-dim);
+  background: var(--surface);
+  border: 1px solid var(--glass-border);
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wx-hitokoto-auto {
+  font-size: 11px;
+  color: var(--accent);
+  opacity: 0.9;
+}
+.wx-hitokoto-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.wx-hitokoto-actions .tile-mini:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.tile-mini.wx-hitokoto-on {
+  color: var(--accent);
+}
+
+/* Tile 长句：自适应尺寸，超出可滚动而非溢出。 */
+.tile-hitokoto {
+  overflow: hidden;
+}
+.wx-hitokoto-text {
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 4px;
+  padding-right: 2px;
+  overscroll-behavior: contain;
+}
+.wx-hitokoto-small .wx-hitokoto-text {
+  font-size: 12.5px;
+  line-height: 1.55;
+  flex: 0 1 auto;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.wx-hitokoto-medium .wx-hitokoto-text {
+  font-size: 13.5px;
+}
+.wx-hitokoto-note {
+  font-size: 13px;
+}
+
+/* 复制/收藏轻提示气泡。 */
+.wx-hitokoto-flash {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 12px;
+  pointer-events: none;
+  animation: wx-hitokoto-fade 1.6s ease forwards;
+}
+@keyframes wx-hitokoto-fade {
+  0% { opacity: 0; transform: translate(-50%, 4px); }
+  15% { opacity: 1; transform: translate(-50%, 0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ---------- Panel ---------- */
+.wx-hitokoto-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.wx-hitokoto-current {
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.wx-hitokoto-current-text {
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.wx-hitokoto-current-from {
+  margin-top: 8px;
+  font-size: 12.5px;
+  text-align: right;
+}
+.wx-hitokoto-current-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.set-btn.wx-hitokoto-on {
+  border-color: transparent;
+  background: var(--accent);
+  color: #fff;
+}
+
+.wx-hitokoto-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wx-hitokoto-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+}
+.wx-hitokoto-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.wx-hitokoto-link {
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+}
+.wx-hitokoto-link:hover {
+  color: var(--text);
+}
+
+/* 历史 / 收藏切换标签。 */
+.wx-hitokoto-tabs {
+  display: inline-flex;
+  gap: 4px;
+}
+.wx-hitokoto-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 3px 8px;
+  border-radius: 8px;
+}
+.wx-hitokoto-tab.on {
+  color: var(--text);
+  background: var(--surface);
+  font-weight: 600;
+}
+
+/* 列表。 */
+.wx-hitokoto-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 260px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.wx-hitokoto-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 2px;
+  border-bottom: 1px dashed var(--glass-border);
+}
+.wx-hitokoto-item:last-child {
+  border-bottom: none;
+}
+.wx-hitokoto-item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  cursor: pointer;
+}
+.wx-hitokoto-item-main:hover .wx-hitokoto-item-text {
+  color: var(--text);
+}
+.wx-hitokoto-item-text {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-dim);
+  word-break: break-word;
+}
+.wx-hitokoto-item-from {
+  margin-top: 4px;
+  font-size: 11.5px;
+}
+.wx-hitokoto-item-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.wx-hitokoto-item-actions .tile-mini.wx-hitokoto-on {
+  color: var(--accent);
+}

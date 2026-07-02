@@ -1,0 +1,64 @@
+/* 设计系统：Apple 设计语言 + 液态玻璃（Liquid Glass）。
+   深色为默认，浅色为补充；玻璃材质依赖背景的彩色光晕才显质感。 */
+:root,
+[data-theme='dark'] {
+  /* 壁纸底色与彩色光晕 */
+  --wall-base-1: #0a0e1a;
+  --wall-base-2: #11162a;
+  --bloom-1: rgba(94, 92, 230, 0.5); /* 紫 */
+  --bloom-2: rgba(10, 132, 255, 0.45); /* 蓝 */
+  --bloom-3: rgba(251, 114, 153, 0.4); /* B站粉 */
+
+  /* 液态玻璃材质 */
+  --glass: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.05));
+  --glass-strong: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.08));
+  --glass-hover: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.1));
+  --glass-border: rgba(255, 255, 255, 0.2);
+  --glass-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  /* 顶部高光 + 底部微暗，制造玻璃厚度 */
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+  --blur: 30px;
+  --glass-saturation: 180%;
+  --surface: rgba(255, 255, 255, 0.05);
+  --surface-hover: rgba(255, 255, 255, 0.13);
+  --surface-border: rgba(255, 255, 255, 0.08);
+  --content-width: 1280px;
+  --search-width: 660px;
+
+  /* 文本 */
+  --text: #f6f8fc;
+  --text-dim: rgba(238, 243, 252, 0.72);
+  --text-faint: rgba(238, 243, 252, 0.46);
+
+  /* 强调色（Apple 系统色） */
+  --accent: #0a84ff;
+  --accent-2: #5e5ce6;
+  --bili: #fb7299;
+  --live: #ff4d6d;
+  --ok: #30d158;
+
+  /* 圆角 / 半径（连续圆角观感） */
+  --radius: 24px;
+  --radius-sm: 16px;
+  --radius-lg: 30px;
+  --radius-pill: 999px;
+}
+
+[data-theme='light'] {
+  --wall-base-1: #eef1f8;
+  --wall-base-2: #e3e8f4;
+  --bloom-1: rgba(94, 92, 230, 0.32);
+  --bloom-2: rgba(10, 132, 255, 0.3);
+  --bloom-3: rgba(251, 114, 153, 0.28);
+
+  --glass: linear-gradient(135deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.45));
+  --glass-strong: linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.6));
+  --glass-hover: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0.7));
+  --glass-border: rgba(255, 255, 255, 0.7);
+  --glass-shadow: 0 12px 40px rgba(40, 60, 110, 0.16);
+  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(40, 60, 110, 0.04);
+
+  --text: #1a2238;
+  --text-dim: rgba(26, 34, 56, 0.7);
+  --text-faint: rgba(26, 34, 56, 0.45);
+}

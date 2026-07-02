@@ -1,0 +1,274 @@
+/* 时钟组件样式（世界时钟）。类名前缀 wx-clock-，复用液态玻璃 token。 */
+
+/* ------------------------------ Tile 磁贴 ------------------------------ */
+.wx-clock-tile {
+  justify-content: flex-start;
+}
+.wx-clock-tile-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wx-clock-time {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.wx-clock-ampm {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+.wx-clock-sub {
+  color: var(--text-dim);
+}
+.wx-clock-tile-meta {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--text-faint);
+}
+
+/* 附加时区行（磁贴底部） */
+.wx-clock-tile-zones {
+  margin-top: auto;
+  padding-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wx-clock-zchip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--glass-border);
+  font-size: 12px;
+}
+.wx-clock-zname {
+  color: var(--text-dim);
+}
+.wx-clock-ztime {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.wx-clock-ztime i {
+  font-style: normal;
+  font-size: 9px;
+  margin-left: 2px;
+  color: var(--text-faint);
+}
+
+/* 尺寸密度：小尺寸时钟更紧凑，大尺寸更舒展 */
+.wx-clock-small .wx-clock-time {
+  font-size: 32px;
+}
+.wx-clock-small .wx-clock-sub {
+  font-size: 12px;
+}
+.wx-clock-large .wx-clock-time {
+  font-size: 56px;
+}
+
+/* ------------------------------ Panel 世界时钟 ------------------------------ */
+.wx-clock-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 顶部：表盘 + 数字 */
+.wx-clock-hero {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.wx-clock-hero-info {
+  text-align: left;
+  min-width: 150px;
+}
+.wx-clock-hero-time {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.wx-clock-hero-meta {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wx-clock-meta-pill {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--glass-border);
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.wx-clock-meta-zone {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+/* SVG 表盘 */
+.wx-clock-dial {
+  flex-shrink: 0;
+}
+.wx-clock-face {
+  fill: var(--surface);
+}
+.wx-clock-ring {
+  fill: none;
+  stroke: var(--glass-border);
+  stroke-width: 2;
+}
+.wx-clock-tick {
+  stroke: var(--text-faint);
+  stroke-width: 1.5;
+}
+.wx-clock-tick-major {
+  stroke: var(--text-dim);
+  stroke-width: 2.5;
+}
+.wx-clock-hand-hour {
+  stroke: var(--text);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.wx-clock-hand-min {
+  stroke: var(--text);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+.wx-clock-hand-sec {
+  stroke: var(--live);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.wx-clock-hub {
+  fill: var(--accent);
+}
+
+/* 偏好开关行 */
+.wx-clock-prefs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* 世界时钟表头 */
+.wx-clock-world-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dim);
+  padding-bottom: 4px;
+  border-bottom: 1px dashed var(--glass-border);
+}
+.wx-clock-count {
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+/* 时区列表 */
+.wx-clock-zones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.wx-clock-empty {
+  color: var(--text-faint);
+  font-size: 13px;
+  text-align: center;
+  padding: 14px 0;
+}
+.wx-clock-zrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--glass-border);
+}
+.wx-clock-zrow:hover {
+  background: var(--surface-hover);
+}
+.wx-clock-zrow-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.wx-clock-zrow-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.wx-clock-zrow-diff {
+  font-size: 11.5px;
+  color: var(--text-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wx-clock-zrow-time {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.5px;
+}
+.wx-clock-zrow-time i {
+  font-style: normal;
+  font-size: 11px;
+  margin-left: 3px;
+  color: var(--text-dim);
+}
+.wx-clock-zrow-del {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  line-height: 1;
+  font-size: 15px;
+  padding: 0;
+}
+
+/* 添加时区 */
+.wx-clock-add {
+  display: flex;
+}
+.wx-clock-select {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--glass-border);
+  color: var(--text);
+  font-size: 13.5px;
+  outline: none;
+  cursor: pointer;
+}
+.wx-clock-select:focus {
+  border-color: var(--accent);
+}
+.wx-clock-select:disabled {
+  color: var(--text-faint);
+  cursor: default;
+}
+.wx-clock-select option {
+  background: var(--surface);
+  color: var(--text);
+}

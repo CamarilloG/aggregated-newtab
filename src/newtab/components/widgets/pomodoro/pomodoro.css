@@ -1,0 +1,282 @@
+/* 番茄钟组件样式。类名前缀 wx-pomodoro-，复用液态玻璃 token 与既有 .pomo- / .set- 类。 */
+
+/* 阶段主题色（供进度环与徽标使用）。 */
+.wx-pomodoro-focus {
+  --wx-pomo: var(--live);
+}
+.wx-pomodoro-short {
+  --wx-pomo: var(--ok);
+}
+.wx-pomodoro-long {
+  --wx-pomo: var(--accent);
+}
+
+/* ------------------------------ 进度环（内联 SVG）------------------------------ */
+.wx-pomodoro-ring {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.wx-pomodoro-ring-svg {
+  display: block;
+}
+.wx-pomodoro-ring-bg {
+  stroke: var(--glass-border);
+  opacity: 0.5;
+}
+.wx-pomodoro-ring-fg {
+  stroke: var(--wx-pomo, var(--accent));
+  transition: stroke-dasharray 0.9s linear, stroke 0.3s ease;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--wx-pomo, var(--accent)) 55%, transparent));
+}
+.wx-pomodoro-ring-in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* ------------------------------ Tile 磁贴 ------------------------------ */
+.wx-pomodoro-tile {
+  justify-content: space-between;
+}
+.wx-pomodoro-tile-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  justify-content: center;
+  min-height: 0;
+}
+.wx-pomodoro-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  color: var(--wx-pomo, var(--accent));
+  background: color-mix(in srgb, var(--wx-pomo, var(--accent)) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--wx-pomo, var(--accent)) 40%, transparent);
+}
+.wx-pomodoro-ring-time {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.wx-pomodoro-ring-task {
+  font-size: 10.5px;
+  color: var(--text-faint);
+  max-width: 78px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wx-pomodoro-tile-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 复用 .pomo-actions，微调按钮主态 */
+.wx-pomodoro-actions {
+  justify-content: center;
+  margin-top: 10px;
+}
+.wx-pomodoro-actions button {
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.wx-pomodoro-actions button:hover {
+  background: var(--glass-hover);
+}
+.wx-pomodoro-primary {
+  background: var(--accent) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+}
+
+/* 小尺寸：紧凑，隐藏 meta，只留环与按钮 */
+.wx-pomodoro-tile-small .wx-pomodoro-ring-time {
+  font-size: 18px;
+}
+.wx-pomodoro-tile-small .pomo-actions {
+  gap: 6px;
+}
+.wx-pomodoro-tile-small .pomo-actions button {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+/* ------------------------------ Panel 详情 ------------------------------ */
+.wx-pomodoro-panel {
+  display: flex;
+  flex-direction: column;
+}
+.wx-pomodoro-hero {
+  padding-top: 6px;
+  padding-bottom: 10px;
+}
+.wx-pomodoro-hero-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 12px;
+  border-radius: var(--radius-pill);
+  color: var(--wx-pomo, var(--accent));
+  background: color-mix(in srgb, var(--wx-pomo, var(--accent)) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--wx-pomo, var(--accent)) 40%, transparent);
+}
+.wx-pomodoro-hero-time {
+  font-size: 52px;
+  font-weight: 700;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.wx-pomodoro-hero-sub {
+  font-size: 12.5px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+.wx-pomodoro-hero-task {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+/* 段落标题 */
+.wx-pomodoro-section-title {
+  margin: 16px 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-faint);
+  letter-spacing: 0.3px;
+}
+
+/* 时长设置网格 */
+.wx-pomodoro-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.wx-pomodoro-num {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--glass-border);
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.wx-pomodoro-num input {
+  width: 64px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 预设快选 */
+.wx-pomodoro-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* 自动开始开关行 */
+.wx-pomodoro-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding: 4px 2px;
+  font-size: 13.5px;
+  color: var(--text-dim);
+}
+.wx-pomodoro-switch .chip-toggle {
+  cursor: pointer;
+  min-width: 48px;
+}
+
+/* ------------------------------ 统计条形 ------------------------------ */
+.wx-pomodoro-stats {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--glass-border);
+}
+.wx-pomodoro-stats-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+  margin-bottom: 12px;
+}
+.we-muted-inline {
+  font-weight: 400;
+  color: var(--text-faint);
+}
+.wx-pomodoro-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 96px;
+}
+.wx-pomodoro-bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  min-width: 0;
+}
+.wx-pomodoro-bar-track {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.wx-pomodoro-bar-fill {
+  width: 66%;
+  min-height: 0;
+  border-radius: 6px 6px 4px 4px;
+  background: color-mix(in srgb, var(--accent) 55%, transparent);
+  transition: height 0.4s ease;
+}
+.wx-pomodoro-bar-fill.today {
+  background: linear-gradient(180deg, var(--accent), var(--accent-2));
+}
+.wx-pomodoro-bar-num {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  min-height: 13px;
+}
+.wx-pomodoro-bar-label {
+  font-size: 10.5px;
+  color: var(--text-faint);
+}
+
+@media (max-width: 480px) {
+  .wx-pomodoro-grid {
+    grid-template-columns: 1fr;
+  }
+}

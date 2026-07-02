@@ -1,0 +1,17 @@
+node_modules
+dist
+dist-zip
+*.log
+*.tsbuildinfo
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json
+*.local
+
+# 自动生成的占位图标（由 scripts/gen-icons.mjs 生成）
+public/icons/
+
+# 本地工具配置与调试截图
+.claude/
+/*.png

@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "聚合标签页",
+  "version": "0.1.0",
+  "description": "个人新标签页 · 聚合常用网站、多 AI 接入、更新推送与小组件",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoPMNS5U6O9KU17SgdooHXmsapINt5XwpSTFHg6Rl9XK5uK/VrWCk9cSwcHTi/XXKj6idlWQ7mnM2Pl7iuOE8J3w58tlAHcb9IJE89qYezJsJtaT6Fk0WpfKKu+QO4RAvtEepmpvMCe1PTGIniZuGvlQnELMjkLI+1eY0vCaHXPbBggQqx8mrmdY55+KHGOyANAVdTJqQB+rmCRd0jzf+fyY9Fu35ZrAOl0ZrbqS4IqUBDIWGu4upWxXf3JOsm/0kWkHXv4pOKTNULSpMXSXoVPiYw0segKhFGc1EcgVuto3o/qYIUd2g8yyxymoAuAUzhiK1wUoAQsTBc5UNqK5kgQIDAQAB",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "聚合标签页设置",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "options_page": "options.html",
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": ["storage", "alarms", "unlimitedStorage"],
+  "host_permissions": ["<all_urls>"]
+}

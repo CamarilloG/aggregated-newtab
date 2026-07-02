@@ -1,0 +1,327 @@
+/* 倒计时组件样式。前缀 wx-countdown-，复用液态玻璃 token 与既有 .cd-* / .we-clock 类。 */
+
+/* ───────────────────────── Tile（磁贴） ───────────────────────── */
+.wx-countdown-tile {
+  justify-content: flex-start;
+}
+.wx-countdown-tile-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 0;
+}
+
+/* 进度环容器：环 + 居中数字叠放 */
+.wx-countdown-ring-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.wx-countdown-ring {
+  display: block;
+  transform: rotate(0deg);
+}
+.wx-countdown-ring-track {
+  stroke: var(--surface-border);
+}
+.wx-countdown-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.wx-countdown-big {
+  font-size: 30px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.wx-countdown-unit {
+  font-size: 11px;
+  margin-top: 2px;
+}
+.wx-countdown-hms {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 15px;
+}
+.wx-countdown-hms-d {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.wx-countdown-tile-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  max-width: 100%;
+}
+.wx-countdown-tile-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wx-countdown-tile-sub {
+  font-size: 11.5px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 小尺寸：紧凑，隐藏副标题 */
+.wx-countdown-small .wx-countdown-big {
+  font-size: 24px;
+}
+.wx-countdown-small .wx-countdown-tile-sub {
+  display: none;
+}
+.wx-countdown-small .wx-countdown-tile-body {
+  gap: 5px;
+}
+
+/* 中尺寸：环与文字左右排布 */
+.wx-countdown-medium .wx-countdown-tile-body {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.wx-countdown-medium .wx-countdown-tile-title,
+.wx-countdown-medium .wx-countdown-tile-sub {
+  text-align: left;
+}
+.wx-countdown-medium .wx-countdown-tile-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* ───────────────────────── Panel（详情） ───────────────────────── */
+.wx-countdown-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 顶部主事件概览：环内叠加大号数字 */
+.wx-countdown-hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 8px 0 14px;
+}
+.wx-countdown-hero-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+}
+.wx-countdown-hero .we-clock {
+  font-size: 40px;
+}
+.wx-countdown-hero .we-clock-date {
+  margin-top: 0;
+}
+
+/* 工具条 */
+.wx-countdown-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* 编辑/新增表单 */
+.wx-countdown-form {
+  border: 1px solid var(--glass-border);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+.wx-countdown-picker .lbl {
+  margin-bottom: 6px;
+}
+.wx-countdown-emoji-row,
+.wx-countdown-color-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wx-countdown-emoji {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--glass-border);
+  background: var(--surface);
+  font-size: 16px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.wx-countdown-emoji:hover {
+  background: var(--surface-hover);
+}
+.wx-countdown-emoji.is-on {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+}
+.wx-countdown-color {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.wx-countdown-color:hover {
+  transform: scale(1.08);
+}
+.wx-countdown-color.is-on {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--surface-border);
+}
+.wx-countdown-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+.wx-countdown-primary-btn {
+  color: #fff;
+  background: var(--accent);
+  border-color: transparent;
+  font-weight: 600;
+}
+.wx-countdown-primary-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 事件列表 */
+.wx-countdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wx-countdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--surface-border);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.wx-countdown-item:hover {
+  background: var(--surface-hover);
+}
+.wx-countdown-item.is-primary {
+  border-color: var(--glass-border);
+  background: var(--surface-hover);
+}
+.wx-countdown-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.wx-countdown-item-main {
+  flex: 1;
+  min-width: 0;
+}
+.wx-countdown-item-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wx-countdown-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--accent);
+  border-radius: 5px;
+  padding: 1px 5px;
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+.wx-countdown-item-sub {
+  font-size: 12px;
+  margin-top: 2px;
+}
+.wx-countdown-item-count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  min-width: 56px;
+}
+.wx-countdown-item-count b {
+  font-size: 20px;
+  font-weight: 700;
+}
+.wx-countdown-hms-inline {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 行内操作按钮 */
+.wx-countdown-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.wx-countdown-iconbtn {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 13px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.wx-countdown-iconbtn:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+.wx-countdown-iconbtn.is-on {
+  color: var(--accent);
+  cursor: default;
+}
