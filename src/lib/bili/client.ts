@@ -1,4 +1,4 @@
-import type { BiliFollowing, BiliUpdate } from '@/lib/types'
+import type { BiliFollowing, BiliUpdate, BiliUpdatesCursor, BiliUpdatesPage } from '@/lib/types'
 
 export interface BiliNav {
   isLogin: boolean
@@ -37,6 +37,10 @@ export const getBiliNav = () => send<BiliNav>({ type: 'bili:nav' })
 
 /** 拉取「我的关注」聚合动态；传入 mids 时按指定 UP 单独检索后合并。 */
 export const getBiliUpdates = (mids?: string[]) => send<BiliUpdate[]>({ type: 'bili:updates', mids })
+
+/** 分页拉取「我的关注」聚合动态，用于滚动到底继续加载。 */
+export const getBiliUpdatesPage = (mids?: string[], cursor?: BiliUpdatesCursor) =>
+  send<BiliUpdatesPage>({ type: 'bili:updates', mids, cursor, page: true })
 
 /** 拉取我的关注列表（用于订阅管理）。 */
 export const getBiliFollowings = () => send<BiliFollowing[]>({ type: 'bili:followings' })

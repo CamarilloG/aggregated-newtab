@@ -1,8 +1,12 @@
 import type { AppConfig } from './types'
 import { DEFAULT_CONFIG } from './defaults'
 import { FEED_PLATFORM_ORDER, isFeedPlatformId } from './feedPlatforms'
+import { localGet, localSet } from './localStore'
 
 const KEY = 'config'
+const AI_SECRETS_KEY = 'aiProviderSecrets'
+type AISecrets = Record<string, string>
+let cachedSecrets: AISecrets = {}
 
 /**
  * 存储抽象：优先使用 chrome.storage.sync（随浏览器账号同步），
@@ -46,6 +50,36 @@ function mergeSearchEngines(partial: Partial<AppConfig> | null | undefined): App
   const existingIds = new Set(current.map((engine) => engine.id))
   const missingDefaults = DEFAULT_CONFIG.searchEngines.filter((engine) => !existingIds.has(engine.id))
   return [...current, ...missingDefaults]
+    .map((engine, index) => ({
+      ...engine,
+      enabled: engine.enabled ?? true,
+      priority: Number.isFinite(engine.priority) ? engine.priority : index,
+    }))
+    .sort((a, b) => a.priority - b.priority)
+}
+
+function collectSecrets(config: AppConfig): AISecrets {
+  return Object.fromEntries(config.ai.providers.map((provider) => [provider.id, provider.apiKey.trim()]).filter(([, key]) => key))
+}
+
+function stripSecrets(config: AppConfig): AppConfig {
+  return {
+    ...config,
+    ai: {
+      ...config.ai,
+      providers: config.ai.providers.map((provider) => ({ ...provider, apiKey: '' })),
+    },
+  }
+}
+
+function mergeSecrets(config: AppConfig, secrets: AISecrets): AppConfig {
+  return {
+    ...config,
+    ai: {
+      ...config.ai,
+      providers: config.ai.providers.map((provider) => ({ ...provider, apiKey: secrets[provider.id] ?? provider.apiKey })),
+    },
+  }
 }
 
 /** 合并组件实例：保留已存配置（顺序/启用/尺寸），追加新增的组件类型，剔除已下线类型。 */
@@ -65,6 +99,7 @@ function withDefaults(partial: Partial<AppConfig> | null | undefined): AppConfig
   return {
     ...DEFAULT_CONFIG,
     ...partial,
+    version: DEFAULT_CONFIG.version,
     appearance: { ...DEFAULT_CONFIG.appearance, ...partial.appearance },
     background: { ...DEFAULT_CONFIG.background, ...partial.background },
     searchEngines: mergeSearchEngines(partial),
@@ -87,15 +122,30 @@ function withDefaults(partial: Partial<AppConfig> | null | undefined): AppConfig
 }
 
 export async function getConfig(): Promise<AppConfig> {
+  cachedSecrets = await localGet<AISecrets>(AI_SECRETS_KEY, {})
   if (hasChromeSync) {
     const res = await chrome.storage.sync.get(KEY)
-    return withDefaults(res[KEY] as Partial<AppConfig> | undefined)
+    const config = withDefaults(res[KEY] as Partial<AppConfig> | undefined)
+    const legacySecrets = collectSecrets(config)
+    if (Object.keys(legacySecrets).length) {
+      cachedSecrets = { ...legacySecrets, ...cachedSecrets }
+      await localSet(AI_SECRETS_KEY, cachedSecrets)
+      await chrome.storage.sync.set({ [KEY]: stripSecrets(config) })
+    }
+    return mergeSecrets(config, cachedSecrets)
   }
   try {
     const raw = localStorage.getItem(KEY)
-    return withDefaults(raw ? (JSON.parse(raw) as Partial<AppConfig>) : null)
+    const config = withDefaults(raw ? (JSON.parse(raw) as Partial<AppConfig>) : null)
+    const legacySecrets = collectSecrets(config)
+    if (Object.keys(legacySecrets).length) {
+      cachedSecrets = { ...legacySecrets, ...cachedSecrets }
+      await localSet(AI_SECRETS_KEY, cachedSecrets)
+      localStorage.setItem(KEY, JSON.stringify(stripSecrets(config)))
+    }
+    return mergeSecrets(config, cachedSecrets)
   } catch {
-    return structuredClone(DEFAULT_CONFIG)
+    return mergeSecrets(structuredClone(DEFAULT_CONFIG), cachedSecrets)
   }
 }
 
@@ -108,12 +158,15 @@ export async function getConfig(): Promise<AppConfig> {
 const pendingSelfWrites = new Set<string>()
 
 export async function setConfig(config: AppConfig): Promise<void> {
-  const raw = JSON.stringify(config)
+  cachedSecrets = collectSecrets(config)
+  await localSet(AI_SECRETS_KEY, cachedSecrets)
+  const persisted = stripSecrets(config)
+  const raw = JSON.stringify(persisted)
   if (hasChromeSync) {
     // 登记为“自写回声”待消费；若集合异常增大（如写入值未变、onChanged 未触发）则清空兜底。
     if (pendingSelfWrites.size > 32) pendingSelfWrites.clear()
     pendingSelfWrites.add(raw)
-    await chrome.storage.sync.set({ [KEY]: config })
+    await chrome.storage.sync.set({ [KEY]: persisted })
     return
   }
   // localStorage 的 'storage' 事件不会在同一标签页触发，无需去重。
@@ -145,14 +198,14 @@ export function subscribe(listener: (config: AppConfig) => void): Unsubscribe {
           pendingSelfWrites.delete(raw)
           return
         }
-        listener(withDefaults(nv))
+        listener(mergeSecrets(withDefaults(nv), cachedSecrets))
       }
     }
     chrome.storage.onChanged.addListener(handler)
     return () => chrome.storage.onChanged.removeListener(handler)
   }
   const handler = (e: StorageEvent) => {
-    if (e.key === KEY) listener(withDefaults(e.newValue ? JSON.parse(e.newValue) : null))
+    if (e.key === KEY) listener(mergeSecrets(withDefaults(e.newValue ? JSON.parse(e.newValue) : null), cachedSecrets))
   }
   window.addEventListener('storage', handler)
   return () => window.removeEventListener('storage', handler)
@@ -160,7 +213,7 @@ export function subscribe(listener: (config: AppConfig) => void): Unsubscribe {
 
 /** 导出配置为格式化 JSON 字符串（备份 / 迁移）。 */
 export async function exportConfig(): Promise<string> {
-  return JSON.stringify(await getConfig(), null, 2)
+  return JSON.stringify(stripSecrets(await getConfig()), null, 2)
 }
 
 /** 从 JSON 字符串导入配置。 */

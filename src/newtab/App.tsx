@@ -44,6 +44,11 @@ export function App() {
     if (config) applyAppearance(config.appearance)
   }, [config])
 
+  useEffect(() => {
+    if (!config) return
+    document.documentElement.setAttribute('data-theme-preset', config.themePresetId)
+  }, [config])
+
   const updateFeeds = (patch: Partial<FeedSettings> | ((prev: FeedSettings) => FeedSettings)) =>
     update((prev) => {
       const nextFeeds = typeof patch === 'function' ? patch(prev.feeds) : { ...prev.feeds, ...patch }
@@ -77,7 +82,7 @@ export function App() {
 
         {/* 顶部一小条：AI 搜索 + 图标快捷入口 */}
         <div className="top-strip">
-          <AISearchBar config={config} />
+          <AISearchBar config={config} onUpdate={update} />
           <ShortcutsGrid
             shortcuts={config.shortcuts}
             onChange={(s) => update((prev) => ({ ...prev, shortcuts: s }))}

@@ -8,6 +8,8 @@
 import type {
   BiliUpdate,
   BiliUpdateType,
+  BiliUpdatesCursor,
+  BiliUpdatesPage,
   FeedFetchResult,
   FeedPlatformId,
   FeedPlatformSettings,
@@ -49,33 +51,91 @@ async function biliFetch<T = any>(url: string): Promise<T> {
 
 // ── AI 搜索：搜索页 HTML 代理 ──────────────────────────────
 
-async function fetchWithTimeout(url: string, timeoutMs: number): Promise<Response> {
-  const ac = new AbortController()
-  const timer = setTimeout(() => ac.abort(), timeoutMs)
-  try {
-    return await fetch(url, {
-      signal: ac.signal,
-      credentials: 'omit',
-      headers: {
-        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.7',
-      },
-    })
-  } finally {
-    clearTimeout(timer)
+type SearchProxyErrorCode = 'blocked' | 'timeout' | 'http' | 'cancelled' | 'network' | 'unsafe'
+
+class SearchProxyError extends Error {
+  constructor(public readonly code: SearchProxyErrorCode, message: string) {
+    super(message)
+    this.name = 'SearchProxyError'
   }
 }
 
-async function fetchSearchHtml(url: string): Promise<{ url: string; status: number; text: string }> {
-  const parsed = new URL(url)
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-    throw new Error('仅支持 HTTP/HTTPS 搜索地址')
-  }
+const searchRequests = new Map<string, AbortController>()
 
-  const res = await fetchWithTimeout(parsed.toString(), SEARCH_FETCH_TIMEOUT_MS)
-  const text = await res.text()
-  if (!res.ok) throw new Error(`搜索请求失败：HTTP ${res.status}`)
-  return { url: res.url, status: res.status, text: text.slice(0, SEARCH_HTML_LIMIT) }
+function validateSearchUrl(rawUrl: string): URL {
+  let parsed: URL
+  try {
+    parsed = new URL(rawUrl)
+  } catch {
+    throw new SearchProxyError('unsafe', '搜索地址格式无效')
+  }
+  if (!['https:', 'http:'].includes(parsed.protocol)) throw new SearchProxyError('unsafe', '仅支持 HTTP/HTTPS 地址')
+  if ((parsed.protocol === 'https:' && parsed.port && parsed.port !== '443') || (parsed.protocol === 'http:' && parsed.port && parsed.port !== '80')) {
+    throw new SearchProxyError('unsafe', '搜索代理仅允许标准 Web 端口')
+  }
+  const host = parsed.hostname.replace(/^\[|]$/g, '').toLowerCase()
+  const privateHost = /^(localhost|0\.0\.0\.0|127(?:\.\d+){0,3}|10(?:\.\d+){3}|192\.168(?:\.\d+){2}|169\.254(?:\.\d+){2}|100\.(?:6[4-9]|[78]\d|9\d|1[01]\d|12[0-7])(?:\.\d+){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d+){2}|::1|f[cd][0-9a-f:]+|fe80:[0-9a-f:]+)$/i.test(host)
+  if (privateHost || host.endsWith('.local') || host.endsWith('.internal')) throw new SearchProxyError('unsafe', '搜索代理拒绝访问本机或私网地址')
+  return parsed
+}
+
+async function fetchValidatedUrl(url: string, signal: AbortSignal): Promise<Response> {
+  let current = validateSearchUrl(url)
+  for (let redirectCount = 0; redirectCount <= 5; redirectCount++) {
+    let response: Response | undefined
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        response = await fetch(current.toString(), {
+          signal,
+          redirect: 'manual',
+          credentials: 'omit',
+          headers: {
+            Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.7',
+          },
+        })
+        if (response.status < 500 || attempt === 1) break
+      } catch (error) {
+        if (signal.aborted) throw error
+        if (attempt === 1) throw new SearchProxyError('network', error instanceof Error ? error.message : '网络请求失败')
+      }
+    }
+    if (!response) throw new SearchProxyError('network', '网络请求失败')
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get('location')
+      if (!location) throw new SearchProxyError('http', `重定向缺少目标地址：HTTP ${response.status}`)
+      current = validateSearchUrl(new URL(location, current).toString())
+      continue
+    }
+    return response
+  }
+  throw new SearchProxyError('http', '搜索请求重定向次数过多')
+}
+
+async function fetchSearchHtml(url: string, requestId: string): Promise<{ url: string; status: number; text: string }> {
+  if (!requestId) throw new SearchProxyError('unsafe', '搜索请求缺少 requestId')
+  const controller = new AbortController()
+  searchRequests.set(requestId, controller)
+  const timer = setTimeout(() => controller.abort('timeout'), SEARCH_FETCH_TIMEOUT_MS)
+  try {
+    const response = await fetchValidatedUrl(url, controller.signal)
+    const text = (await response.text()).slice(0, SEARCH_HTML_LIMIT)
+    if (!response.ok) throw new SearchProxyError('http', `搜索请求失败：HTTP ${response.status}`)
+    if (/captcha|unusual traffic|安全验证|请输入验证码|人机验证|访问过于频繁/i.test(text)) {
+      throw new SearchProxyError('blocked', '搜索引擎要求人机验证')
+    }
+    return { url: response.url || url, status: response.status, text }
+  } catch (error) {
+    if (error instanceof SearchProxyError) throw error
+    if (controller.signal.aborted) {
+      const code = controller.signal.reason === 'timeout' ? 'timeout' : 'cancelled'
+      throw new SearchProxyError(code, code === 'timeout' ? '搜索请求超时' : '搜索请求已取消')
+    }
+    throw new SearchProxyError('network', error instanceof Error ? error.message : '网络请求失败')
+  } finally {
+    clearTimeout(timer)
+    searchRequests.delete(requestId)
+  }
 }
 
 interface BiliNav {
@@ -374,18 +434,50 @@ function dedupeAndSortItems(rawItems: any[]): any[] {
   })
 }
 
+interface BiliRawPage {
+  items: any[]
+  offset?: string
+  hasMore: boolean
+}
+
+function biliHasMore(data: any, items: any[], offset?: string): boolean {
+  if (typeof data?.has_more === 'boolean') return data.has_more
+  if (typeof data?.has_more === 'number') return data.has_more > 0
+  const nextOffset = typeof data?.offset === 'string' ? data.offset : undefined
+  return !!nextOffset && nextOffset !== offset && items.length > 0
+}
+
+async function fetchAllRawPage(offset?: string): Promise<BiliRawPage> {
+  const params = new URLSearchParams({
+    timezone_offset: '-480',
+    type: 'all',
+    page: '1',
+    features: 'itemOpusStyle',
+  })
+  if (offset) params.set('offset', offset)
+  const data = await biliFetch<any>(`https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/all?${params.toString()}`)
+  const items = data?.items ?? []
+  return { items, offset: data?.offset, hasMore: biliHasMore(data, items, offset) }
+}
+
 async function fetchAllRawItems(): Promise<any[]> {
-  const data = await biliFetch<any>(
-    'https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/all?timezone_offset=-480&type=all&page=1&features=itemOpusStyle',
-  )
-  return data?.items ?? []
+  return (await fetchAllRawPage()).items
+}
+
+async function fetchSpaceRawPage(mid: string, offset?: string): Promise<BiliRawPage> {
+  const params = new URLSearchParams({
+    host_mid: mid,
+    timezone_offset: '-480',
+    features: 'itemOpusStyle',
+  })
+  if (offset) params.set('offset', offset)
+  const data = await biliFetch<any>(`https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space?${params.toString()}`)
+  const items = data?.items ?? []
+  return { items, offset: data?.offset, hasMore: biliHasMore(data, items, offset) }
 }
 
 async function fetchSpaceRawItems(mid: string): Promise<any[]> {
-  const data = await biliFetch<any>(
-    `https://api.bilibili.com/x/polymer/web-dynamic/v1/feed/space?host_mid=${encodeURIComponent(mid)}&timezone_offset=-480&features=itemOpusStyle`,
-  )
-  return data?.items ?? []
+  return (await fetchSpaceRawPage(mid)).items
 }
 
 async function fetchDetailRawItem(id: string): Promise<any | null> {
@@ -429,23 +521,56 @@ async function parseItems(rawItems: any[]): Promise<BiliUpdate[]> {
     })
 }
 
-async function getUpdates(mids: string[] = []): Promise<BiliUpdate[]> {
+async function getUpdatesPage(mids: string[] = [], cursor: BiliUpdatesCursor = {}): Promise<BiliUpdatesPage> {
   const uniqueMids = [...new Set(mids.map((mid) => mid.trim()).filter(Boolean))].slice(0, 60)
   if (!uniqueMids.length) {
-    const rawItems = dedupeAndSortItems(await fetchAllRawItems())
-    return (await parseItems(rawItems)).slice(0, 30)
+    const page = await fetchAllRawPage(cursor.offset)
+    const rawItems = dedupeAndSortItems(page.items)
+    return {
+      items: await parseItems(rawItems),
+      cursor: page.offset ? { offset: page.offset } : cursor,
+      hasMore: page.hasMore,
+    }
   }
 
-  const settled = await Promise.allSettled(uniqueMids.map(fetchSpaceRawItems))
+  const exhausted = new Set(cursor.exhaustedMids ?? [])
+  const midOffsets = { ...(cursor.midOffsets ?? {}) }
+  const midsToFetch = uniqueMids.filter((mid) => !exhausted.has(mid))
+  if (!midsToFetch.length) return { items: [], cursor, hasMore: false }
+
+  const settled = await Promise.allSettled(
+    midsToFetch.map(async (mid) => ({ mid, page: await fetchSpaceRawPage(mid, midOffsets[mid]) })),
+  )
   const rawItems: any[] = []
   let failed = 0
   for (const result of settled) {
-    if (result.status === 'fulfilled') rawItems.push(...result.value.slice(0, 5))
-    else failed++
+    if (result.status === 'fulfilled') {
+      const { mid, page } = result.value
+      rawItems.push(...page.items)
+      if (page.offset) midOffsets[mid] = page.offset
+      if (!page.hasMore || !page.items.length || !page.offset || page.offset === cursor.midOffsets?.[mid]) {
+        exhausted.add(mid)
+      }
+    } else {
+      failed++
+    }
   }
-  if (!rawItems.length && failed) throw new Error(`订阅 UP 动态拉取失败（${failed}/${uniqueMids.length}）`)
+  if (!rawItems.length && failed) throw new Error(`订阅 UP 动态拉取失败（${failed}/${midsToFetch.length}）`)
 
-  return (await parseItems(dedupeAndSortItems(rawItems))).slice(0, 80)
+  const nextCursor: BiliUpdatesCursor = {
+    midOffsets,
+    exhaustedMids: [...exhausted].filter((mid) => uniqueMids.includes(mid)),
+  }
+  return {
+    items: await parseItems(dedupeAndSortItems(rawItems)),
+    cursor: nextCursor,
+    hasMore: nextCursor.exhaustedMids?.length !== uniqueMids.length,
+  }
+}
+
+async function getUpdates(mids: string[] = []): Promise<BiliUpdate[]> {
+  const page = await getUpdatesPage(mids)
+  return page.items
 }
 
 /** 拉取我的关注列表（最多 5 页 / 250 人，受 B站接口限制）。 */
@@ -820,7 +945,7 @@ async function refreshBadge(): Promise<void> {
 }
 
 // ── 消息通道 ─────────────────────────────────────────────
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   const ok = (data: unknown) => sendResponse({ ok: true, data })
   const fail = (e: unknown) =>
     sendResponse({ ok: false, error: e instanceof Error ? e.message : String(e) })
@@ -830,7 +955,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       getNav().then(ok).catch(fail)
       return true // 异步响应
     case 'bili:updates':
-      getUpdates(Array.isArray(message?.mids) ? message.mids : []).then(ok).catch(fail)
+      if (message?.page) {
+        getUpdatesPage(Array.isArray(message?.mids) ? message.mids : [], message?.cursor ?? {}).then(ok).catch(fail)
+      } else {
+        getUpdates(Array.isArray(message?.mids) ? message.mids : []).then(ok).catch(fail)
+      }
       return true
     case 'bili:followings':
       getFollowings().then(ok).catch(fail)
@@ -846,10 +975,25 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         .catch(fail)
       return true
     case 'search:html':
-      fetchSearchHtml(String(message?.url ?? ''))
+      if (sender.id !== chrome.runtime.id) {
+        sendResponse({ ok: false, code: 'unsafe', error: '拒绝非本扩展发起的搜索请求' })
+        return false
+      }
+      fetchSearchHtml(String(message?.url ?? ''), String(message?.requestId ?? ''))
         .then(ok)
-        .catch(fail)
+        .catch((error) => sendResponse({
+          ok: false,
+          code: error instanceof SearchProxyError ? error.code : 'network',
+          error: error instanceof Error ? error.message : String(error),
+        }))
       return true
+    case 'search:cancel': {
+      if (sender.id !== chrome.runtime.id) return false
+      const requestId = String(message?.requestId ?? '')
+      searchRequests.get(requestId)?.abort('cancelled')
+      sendResponse({ ok: true, data: { cancelled: true } })
+      return false
+    }
     case 'ping':
       sendResponse({ type: 'pong', at: Date.now() })
       return false

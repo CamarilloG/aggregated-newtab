@@ -17,6 +17,8 @@
 - 样式：新增样式写进 `<type>.css`，类名前缀 `wx-<type>-`；复用液态玻璃 token 与既有类
   （`.tile .tile-head .faint .lg .we-body .we-center .we-clock .set-field .set-btn .set-mini .chip-toggle .row .we-muted`）。
 - 只用免 Key、CORS 友好的接口；失败要优雅降级并可重试；不新增 npm 依赖。
+- 目录元数据（`catalog.ts`）：`multi` 声明该类型可添加多实例（私有偏好独立，如时钟/一言）；
+  `tapExpand` 声明磁贴无易误触交互、非编辑态点击磁贴任意空白即展开（时钟/倒计时/汇率；日历/天气在磁贴内自行处理）。
 
 ## 各组件目标
 
@@ -54,6 +56,11 @@
 ### 💬 一言 hitokoto
 - Tile：句子 + 出处 + 换一句 + 复制。
 - Panel：分类选择（动画/游戏/文学/诗词/网易云…）、最近历史、收藏（localStore）、复制/分享、自动换一句间隔。
+
+### 🔥 打卡 habit（已完成）
+- Tile：今日完成 x/y + 每习惯一行快速打卡 + 连续天数 🔥；空状态引导新建。
+- Panel：今日进度条 + 新建习惯（图标 + 名称）+ 每习惯近 14 天格子（点格子补打卡/取消）+ 连续/累计统计 + 重命名/删除。
+- 持久化：全部走 localStore（`w:habit:data`），模块级缓存 + 订阅广播保证 Tile 与 Panel 同页实时同步。
 
 ### 🍅 番茄钟 pomodoro
 - Tile：MM:SS、开始/暂停/重置、当前阶段（专注/休息）与轮数。

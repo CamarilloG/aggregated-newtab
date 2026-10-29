@@ -1,6 +1,7 @@
 import type { AppConfig, FeedPlatformId, FeedPlatformSettings } from './types'
+import { THEME_PRESETS } from './themePresets'
 
-export const CONFIG_VERSION = 2
+export const CONFIG_VERSION = 5
 
 const defaultFeedPlatform = (overrides: Partial<FeedPlatformSettings> = {}): FeedPlatformSettings => ({
   enabled: true,
@@ -25,37 +26,16 @@ const FEED_PLATFORM_DEFAULTS: Record<FeedPlatformId, FeedPlatformSettings> = {
 export const DEFAULT_CONFIG: AppConfig = {
   version: CONFIG_VERSION,
   theme: 'dark',
-  appearance: {
-    accentColor: '#0a84ff',
-    accentColor2: '#5e5ce6',
-    biliColor: '#fb7299',
-    liveColor: '#ff4d6d',
-    panelTint: '#ffffff',
-    glassOpacity: 0.14,
-    glassHoverOpacity: 0.22,
-    cardOpacity: 0.05,
-    borderOpacity: 0.2,
-    glassBlur: 30,
-    radius: 24,
-    shadowStrength: 0.4,
-    saturation: 180,
-    searchWidth: 660,
-    contentWidth: 1280,
-  },
-  background: {
-    mode: 'api',
-    solidColor: '#0a0e1a',
-    imageUrl: '',
-    imageType: 'url',
-    apiSourceId: 'bing',
-    blur: 0,
-    dim: 0.3,
-  },
+  themePresetId: 'liquid-glass',
+  appearance: { ...THEME_PRESETS['liquid-glass'].appearance },
+  background: { ...THEME_PRESETS['liquid-glass'].background },
   searchEngineId: 'bing',
+  searchMode: 'aggregate',
+  aiSearchSummaryEnabled: true,
   searchEngines: [
-    { id: 'google', name: 'Google', urlTemplate: 'https://www.google.com/search?q=%s' },
-    { id: 'bing', name: 'Bing', urlTemplate: 'https://www.bing.com/search?q=%s' },
-    { id: 'baidu', name: '百度', urlTemplate: 'https://www.baidu.com/s?wd=%s' },
+    { id: 'google', name: 'Google', urlTemplate: 'https://www.google.com/search?q=%s', enabled: true, priority: 1 },
+    { id: 'bing', name: 'Bing', urlTemplate: 'https://www.bing.com/search?q=%s', enabled: true, priority: 0 },
+    { id: 'baidu', name: '百度', urlTemplate: 'https://www.baidu.com/s?wd=%s', enabled: true, priority: 2 },
   ],
   shortcuts: [
     { id: 'github', title: 'GitHub', url: 'https://github.com' },
@@ -75,6 +55,18 @@ export const DEFAULT_CONFIG: AppConfig = {
     { id: 'countdown', type: 'countdown', enabled: false, size: 'small' },
     { id: 'hitokoto', type: 'hitokoto', enabled: false, size: 'medium' },
     { id: 'pomodoro', type: 'pomodoro', enabled: false, size: 'small' },
+    { id: 'habit', type: 'habit', enabled: false, size: 'medium' },
+      { id: 'toolbox', type: 'toolbox', enabled: true, size: 'large' },
+      { id: 'qrcode', type: 'qrcode', enabled: false, size: 'medium' },
+      { id: 'color', type: 'color', enabled: false, size: 'medium' },
+      { id: 'timestamp', type: 'timestamp', enabled: false, size: 'medium' },
+      { id: 'regex', type: 'regex', enabled: false, size: 'large' },
+      { id: 'data', type: 'data', enabled: false, size: 'large' },
+      { id: 'crop', type: 'crop', enabled: false, size: 'large' },
+      { id: 'hash', type: 'hash', enabled: false, size: 'medium' },
+      { id: 'markdown', type: 'markdown', enabled: false, size: 'large' },
+      { id: 'unit', type: 'unit', enabled: false, size: 'medium' },
+      { id: 'diff', type: 'diff', enabled: false, size: 'large' },
   ],
   todos: [],
   memo: '',

@@ -1,0 +1,276 @@
+/* ── 习惯打卡组件（wx-habit-）──────────────────────── */
+
+/* ---------- Tile ---------- */
+.wx-habit-tile-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.wx-habit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 13.5px;
+  border-bottom: 1px dashed var(--glass-border);
+}
+.wx-habit-row:last-child {
+  border-bottom: none;
+}
+.wx-habit-ico {
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.wx-habit-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wx-habit-name.done {
+  color: var(--text-faint);
+}
+.wx-habit-streak {
+  font-size: 11.5px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.wx-habit-tick {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--text-faint);
+  background: transparent;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.wx-habit-tick:hover {
+  border-color: var(--accent);
+}
+.wx-habit-tick.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+/* 小尺寸下收紧：隐藏连续天数，留住名称与打卡钮 */
+.wx-habit-small .wx-habit-streak {
+  display: none;
+}
+.wx-habit-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.wx-habit-empty-btn {
+  cursor: pointer;
+}
+.wx-habit-more {
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 12px;
+  text-align: left;
+  padding: 4px 0 0;
+  cursor: pointer;
+}
+.wx-habit-more:hover {
+  color: var(--text);
+}
+
+/* ---------- Panel ---------- */
+.wx-habit-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 今日进度 */
+.wx-habit-stat-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.wx-habit-stat-num {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.wx-habit-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.wx-habit-progress-bar {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width 0.3s ease;
+}
+
+.wx-habit-section-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-dim);
+  margin-bottom: 8px;
+}
+
+/* 新建 / 编辑表单 */
+.wx-habit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wx-habit-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.wx-habit-icon-pick {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 15px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+.wx-habit-icon-pick:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.wx-habit-icon-pick.on {
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.12);
+}
+.wx-habit-form-row {
+  gap: 8px;
+}
+.wx-habit-input {
+  flex: 1;
+}
+
+/* 习惯卡片 */
+.wx-habit-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wx-habit-card {
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.wx-habit-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wx-habit-card-name {
+  font-weight: 600;
+  font-size: 14px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wx-habit-card-meta {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  font-size: 12px;
+}
+.wx-habit-iconbtn {
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 14px;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.wx-habit-iconbtn:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+.wx-habit-iconbtn.on {
+  color: var(--accent);
+}
+.wx-habit-iconbtn.danger:hover {
+  color: var(--live);
+}
+
+/* 近 14 天格子 */
+.wx-habit-grid {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.wx-habit-cell {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-faint);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s ease;
+}
+.wx-habit-cell:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.wx-habit-cell.on {
+  background: var(--accent);
+  color: #fff;
+}
+.wx-habit-cell.today {
+  border-color: var(--accent);
+}
+.wx-habit-today-btn {
+  margin-left: auto;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  border-radius: var(--radius-pill);
+  padding: 5px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.wx-habit-today-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.wx-habit-today-btn.on {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+}

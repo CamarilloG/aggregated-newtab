@@ -16,6 +16,9 @@ export function Options() {
   useEffect(() => {
     if (config) applyAppearance(config.appearance)
   }, [config])
+  useEffect(() => {
+    if (config) document.documentElement.setAttribute('data-theme-preset', config.themePresetId)
+  }, [config])
 
   // 主题
   useEffect(() => {

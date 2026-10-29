@@ -5,6 +5,7 @@ import type {
   BiliSettings,
   BiliUpdate,
   BiliUpdateType,
+  BiliUpdatesCursor,
   FeedPlatformId,
   FeedPlatformSettings,
   FeedSettings,
@@ -12,7 +13,7 @@ import type {
   PersonalFeedUpdate,
   PersonalFeedUpdateType,
 } from '@/lib/types'
-import { biliAvailable, getBiliFollowings, getBiliNav, getBiliUpdates } from '@/lib/bili/client'
+import { biliAvailable, getBiliFollowings, getBiliNav, getBiliUpdatesPage } from '@/lib/bili/client'
 import { FEED_PLATFORM_META, FEED_PLATFORM_ORDER } from '@/lib/feedPlatforms'
 import { feedAvailable, getPlatformFeed } from '@/lib/feeds/client'
 
@@ -53,6 +54,13 @@ function sortBiliUpdates(items: BiliUpdate[]): BiliUpdate[] {
     if (diff !== 0) return diff
     return b.id.localeCompare(a.id, undefined, { numeric: true })
   })
+}
+
+function mergeBiliUpdates(prev: BiliUpdate[], next: BiliUpdate[]): BiliUpdate[] {
+  const map = new Map<string, BiliUpdate>()
+  for (const item of prev) map.set(item.id, item)
+  for (const item of next) map.set(item.id, item)
+  return sortBiliUpdates([...map.values()])
 }
 
 function PlatformSwitcher({
@@ -495,7 +503,12 @@ function BiliPlatformFeed({ bili, onUpdateBili, feeds, onUpdateFeeds }: Props) {
   const [items, setItems] = useState<BiliUpdate[]>([])
   const [status, setStatus] = useState<Status>('loading')
   const [errMsg, setErrMsg] = useState('')
+  const [cursor, setCursor] = useState<BiliUpdatesCursor | undefined>()
+  const [hasMore, setHasMore] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [loadMoreErr, setLoadMoreErr] = useState('')
   const loadSeq = useRef(0)
+  const loadMoreRef = useRef<HTMLDivElement>(null)
 
   // 订阅管理：关注列表
   const [ups, setUps] = useState<BiliFollowing[]>([])
@@ -514,33 +527,46 @@ function BiliPlatformFeed({ bili, onUpdateBili, feeds, onUpdateFeeds }: Props) {
     if (!available) {
       setStatus('unavailable')
       setItems([])
+      setCursor(undefined)
+      setHasMore(false)
       return
     }
     setStatus('loading')
     setErrMsg('')
+    setLoadMoreErr('')
+    setCursor(undefined)
+    setHasMore(false)
     try {
       const nav = await getBiliNav()
       if (!nav.isLogin) {
         setStatus('guest')
         setItems([])
+        setCursor(undefined)
+        setHasMore(false)
         return
       }
       const mids = subKey ? subKey.split(',') : []
       if (onlySubscribed && mids.length === 0) {
         if (seq !== loadSeq.current) return
         setItems([])
+        setCursor(undefined)
+        setHasMore(false)
         setStatus('live')
         return
       }
 
-      const ups2 = await getBiliUpdates(onlySubscribed ? mids : undefined)
+      const page = await getBiliUpdatesPage(onlySubscribed ? mids : undefined)
       if (seq !== loadSeq.current) return
-      setItems(ups2)
+      setItems(sortBiliUpdates(page.items))
+      setCursor(page.cursor)
+      setHasMore(page.hasMore)
       setStatus('live')
     } catch (e) {
       if (seq !== loadSeq.current) return
       setErrMsg(e instanceof Error ? e.message : String(e))
       setItems([])
+      setCursor(undefined)
+      setHasMore(false)
       setStatus('error')
     }
   }, [available, onlySubscribed, subKey])
@@ -549,6 +575,41 @@ function BiliPlatformFeed({ bili, onUpdateBili, feeds, onUpdateFeeds }: Props) {
     if (!feedVisible) return
     void load()
   }, [feedVisible, load])
+
+  const loadMore = useCallback(async () => {
+    if (!available || !feedVisible || status !== 'live' || loadingMore || !hasMore) return
+    const mids = subKey ? subKey.split(',') : []
+    if (onlySubscribed && mids.length === 0) return
+    const seq = loadSeq.current
+    setLoadingMore(true)
+    setLoadMoreErr('')
+    try {
+      const page = await getBiliUpdatesPage(onlySubscribed ? mids : undefined, cursor)
+      if (seq !== loadSeq.current) return
+      setItems((prev) => mergeBiliUpdates(prev, page.items))
+      setCursor(page.cursor)
+      setHasMore(page.hasMore)
+    } catch (e) {
+      if (seq !== loadSeq.current) return
+      setLoadMoreErr(e instanceof Error ? e.message : String(e))
+    } finally {
+      if (seq === loadSeq.current) setLoadingMore(false)
+    }
+  }, [available, cursor, feedVisible, hasMore, loadingMore, onlySubscribed, status, subKey])
+
+  useEffect(() => {
+    if (!feedVisible || status !== 'live' || !hasMore) return
+    const target = loadMoreRef.current
+    if (!target) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) void loadMore()
+      },
+      { root: null, rootMargin: '700px 0px', threshold: 0.01 },
+    )
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [feedVisible, hasMore, loadMore, status, tab])
 
   // 兜底来源：动态流中出现过的 UP（关注列表接口失败时用）
   const derivedUps = useMemo<BiliFollowing[]>(() => {
@@ -670,16 +731,37 @@ function BiliPlatformFeed({ bili, onUpdateBili, feeds, onUpdateFeeds }: Props) {
             </div>
           </div>
         ) : list.length === 0 ? (
-          <div className="feed-empty">
+          <div className="feed-empty" ref={hasMore ? loadMoreRef : undefined}>
             <div className="fe-title">
-              {onlySubscribed ? '订阅的 UP 暂无此类更新' : '该分类暂无更新'}
+              {hasMore ? '继续查找此类更新…' : onlySubscribed ? '订阅的 UP 暂无此类更新' : '该分类暂无更新'}
             </div>
+            {loadingMore && <div className="fe-desc">正在向后加载更多动态</div>}
+            {loadMoreErr && (
+              <div className="fe-actions">
+                <button className="fe-btn" onClick={() => void loadMore()}>
+                  重试继续加载
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <div className="feed-list">
             {list.map((u) => (
               <Card key={u.id} u={u} />
             ))}
+            <div className="feed-load-more" ref={loadMoreRef}>
+              {loadingMore ? (
+                <span>继续加载中…</span>
+              ) : loadMoreErr ? (
+                <button className="load-more-btn" onClick={() => void loadMore()}>
+                  加载失败，点此重试
+                </button>
+              ) : hasMore ? (
+                <span>下滑继续加载</span>
+              ) : (
+                <span>已加载到底</span>
+              )}
+            </div>
           </div>
         )
       ) : (

@@ -1,215 +1,377 @@
 import { useMemo, useRef, useState } from 'react'
-import type { AppConfig } from '@/lib/types'
-import {
-  DEFAULT_SEARCH_STAGES,
-  runAISearch,
-  type AISearchSource,
-  type SearchPlan,
-  type SearchStage,
-} from '@/lib/ai/search'
+import type { AppConfig, SearchEngine } from '@/lib/types'
 import { resolveModel } from '@/lib/ai/gateway'
+import { createEngineSearchUrl, searchEnginePage } from '@/lib/search/adapters'
+import { generateSearchSuggestions, streamSearchSummary, validateSummaryCitations } from '@/lib/search/ai'
+import { aggregateFirstPage, appendPageResultsStable } from '@/lib/search/ranking'
+import { SearchFetchError } from '@/lib/search/transport'
+import type {
+  EnginePageResult,
+  EngineSearchState,
+  SearchQuery,
+  SearchResultGroup,
+  SearchSuggestion,
+  WebSearchResult,
+} from '@/lib/search/types'
+import { renderSummaryWithCitations, SearchResultCard } from './SearchResultCard'
 
-function SearchIcon() {
-  return (
-    <svg
-      className="search-icon"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path
-        d="m21 21-4.35-4.35m1.35-5.65a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"
-        fill="none"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="2"
-      />
-    </svg>
-  )
+type UpdateConfig = (patch: Partial<AppConfig> | ((prev: AppConfig) => AppConfig)) => Promise<void>
+
+interface AISearchBarProps {
+  config: AppConfig
+  onUpdate: UpdateConfig
 }
 
-function resetStages(): SearchStage[] {
-  return DEFAULT_SEARCH_STAGES.map((stage) => ({ ...stage }))
+const SEARCH_ICON = (
+  <svg className="search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="m21 21-4.35-4.35m1.35-5.65a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
+  </svg>
+)
+
+function queryId(kind: 'original' | 'expanded'): string {
+  return `${kind}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
 }
 
-function emptyPlan(): SearchPlan {
-  return { queries: [], engines: [], mode: 'web' }
+function stateId(engineId: string, queryIdValue: string): string {
+  return `${queryIdValue}:${engineId}`
 }
 
-function stageGlyph(state: SearchStage['state']): string {
-  if (state === 'done') return '✓'
-  if (state === 'error') return '!'
-  if (state === 'running') return '•'
-  return ''
+function errorState(error: unknown): Pick<EngineSearchState, 'status' | 'error'> {
+  if (error instanceof DOMException && error.name === 'AbortError') return { status: 'error', error: '已取消' }
+  if (error instanceof SearchFetchError) {
+    if (error.code === 'blocked') return { status: 'blocked', error: error.message }
+    if (error.code === 'timeout') return { status: 'timeout', error: error.message }
+    return { status: 'error', error: error.message }
+  }
+  return { status: 'error', error: error instanceof Error ? error.message : '请求失败' }
 }
 
-export function AISearchBar({ config }: { config: AppConfig }) {
-  const [q, setQ] = useState('')
-  const [activeQuery, setActiveQuery] = useState('')
-  const [answer, setAnswer] = useState('')
-  const [err, setErr] = useState('')
+function initialEngineStates(engines: SearchEngine[], query: SearchQuery, page = 1): EngineSearchState[] {
+  return engines.map((engine) => ({
+    id: stateId(engine.id, query.id),
+    engineId: engine.id,
+    engineName: engine.name,
+    queryId: query.id,
+    page,
+    status: 'loading',
+    resultCount: 0,
+    hasMore: false,
+    nativeUrl: createEngineSearchUrl(engine, query.text, page),
+  }))
+}
+
+export function AISearchBar({ config, onUpdate }: AISearchBarProps) {
+  const [input, setInput] = useState('')
+  const [activeQuery, setActiveQuery] = useState<SearchQuery | null>(null)
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [plan, setPlan] = useState<SearchPlan>(() => emptyPlan())
-  const [stages, setStages] = useState<SearchStage[]>(() => resetStages())
-  const [sources, setSources] = useState<AISearchSource[]>([])
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [error, setError] = useState('')
+  const [results, setResults] = useState<WebSearchResult[]>([])
+  const [engineStates, setEngineStates] = useState<EngineSearchState[]>([])
+  const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([])
+  const [expandedGroups, setExpandedGroups] = useState<SearchResultGroup[]>([])
+  const [summary, setSummary] = useState('')
+  const [summaryStatus, setSummaryStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
+  const [summaryError, setSummaryError] = useState('')
+  const [summaryOpen, setSummaryOpen] = useState(true)
+  const [summaryStale, setSummaryStale] = useState(false)
+  const [invalidCitation, setInvalidCitation] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
+  const firstPagesRef = useRef<EnginePageResult[]>([])
 
+  const enabledEngines = useMemo(
+    () => config.searchEngines.filter((engine) => engine.enabled).sort((a, b) => a.priority - b.priority),
+    [config.searchEngines],
+  )
+  const selection = config.searchMode === 'aggregate' || !enabledEngines.some((engine) => engine.id === config.searchEngineId)
+    ? 'aggregate'
+    : config.searchEngineId
+  const activeEngines = useMemo(
+    () => selection === 'aggregate' ? enabledEngines : enabledEngines.filter((engine) => engine.id === selection),
+    [enabledEngines, selection],
+  )
   const model = useMemo(() => resolveModel(config.ai), [config.ai])
+  const aiAvailable = config.aiSearchSummaryEnabled && !!model
+  const canLoadMore = engineStates.some((state) => state.hasMore && !['loading', 'blocked', 'timeout'].includes(state.status))
 
-  const updateStage = (patch: Pick<SearchStage, 'id' | 'state' | 'detail'>) => {
-    setStages((prev) =>
-      prev.map((stage) =>
-        stage.id === patch.id
-          ? { ...stage, state: patch.state, detail: patch.detail ?? stage.detail }
-          : stage,
-      ),
-    )
+  const updateState = (id: string, patch: Partial<EngineSearchState>) => {
+    setEngineStates((previous) => previous.map((state) => state.id === id ? { ...state, ...patch } : state))
   }
 
-  const ask = async (e: React.FormEvent) => {
-    e.preventDefault()
-    const query = q.trim()
-    if (!query || busy) return
+  const setSelection = (value: string) => {
+    if (value === 'aggregate') void onUpdate({ searchMode: 'aggregate' })
+    else void onUpdate({ searchMode: 'single', searchEngineId: value })
+  }
 
-    abortRef.current?.abort()
-    const ac = new AbortController()
-    abortRef.current = ac
-    setOpen(true)
-    setBusy(true)
-    setActiveQuery(query)
-    setAnswer('')
-    setErr('')
-    setSources([])
-    setPlan(emptyPlan())
-    setStages(resetStages())
-
+  const generateSummary = async (query: string, sourceResults: WebSearchResult[], signal?: AbortSignal) => {
+    if (!config.aiSearchSummaryEnabled || !resolveModel(config.ai) || !sourceResults.length) return
+    setSummary('')
+    setSummaryError('')
+    setInvalidCitation(false)
+    setSummaryStale(false)
+    setSummaryStatus('loading')
+    setSummaryOpen(true)
+    let buffer = ''
     try {
-      await runAISearch(query, config.ai, config.searchEngines, config.searchEngineId, {
-        signal: ac.signal,
-        onPlan: setPlan,
-        onStage: updateStage,
-        onSources: setSources,
-        onAnswerDelta: (delta) => setAnswer((prev) => prev + delta),
+      await streamSearchSummary(query, sourceResults, config.ai, signal, (delta) => {
+        buffer += delta
+        setSummary(buffer)
       })
-    } catch (e) {
-      if (!(e instanceof DOMException && e.name === 'AbortError')) {
-        setErr(e instanceof Error ? e.message : '请求失败')
-      }
-    } finally {
-      if (abortRef.current === ac) {
-        abortRef.current = null
-        setBusy(false)
-      }
+      const validated = validateSummaryCitations(buffer, Math.min(12, sourceResults.length))
+      setSummary(validated.text)
+      setInvalidCitation(validated.invalid)
+      setSummaryStatus('done')
+    } catch (summaryFailure) {
+      if (summaryFailure instanceof DOMException && summaryFailure.name === 'AbortError') return
+      setSummaryError(summaryFailure instanceof Error ? summaryFailure.message : 'AI 总结失败')
+      setSummaryStatus('error')
     }
   }
 
-  const close = () => {
+  const submitSearch = async (event: React.FormEvent) => {
+    event.preventDefault()
+    const text = input.trim()
+    if (!text || busy) return
     abortRef.current?.abort()
-    abortRef.current = null
+    const controller = new AbortController()
+    abortRef.current = controller
+    const originalQuery: SearchQuery = { id: queryId('original'), text, kind: 'original' }
+    const engines = activeEngines
+    setOpen(true)
+    setBusy(true)
+    setError('')
+    setActiveQuery(originalQuery)
+    setResults([])
+    setExpandedGroups([])
+    setSuggestions([])
+    setSummary('')
+    setSummaryStatus('idle')
+    setSummaryError('')
+    setSummaryStale(false)
+    setInvalidCitation(false)
+    firstPagesRef.current = []
+    setEngineStates(initialEngineStates(engines, originalQuery))
+
+    if (!engines.length) {
+      setError('没有启用的搜索引擎，请到设置中启用至少一个引擎。')
+      setBusy(false)
+      return
+    }
+
+    if (aiAvailable) {
+      void generateSearchSuggestions(text, config.ai, controller.signal).then((items) => {
+        if (!controller.signal.aborted) setSuggestions(items)
+      })
+    }
+
+    const tasks = engines.map(async (engine) => {
+      const id = stateId(engine.id, originalQuery.id)
+      try {
+        const page = await searchEnginePage(engine, originalQuery, 1, originalQuery.id, controller.signal)
+        firstPagesRef.current = [...firstPagesRef.current, page]
+        setResults(aggregateFirstPage(firstPagesRef.current, 20))
+        updateState(id, {
+          status: page.hasMore ? 'success' : 'exhausted',
+          resultCount: page.results.length,
+          hasMore: page.hasMore,
+          nativeUrl: page.nativeUrl,
+        })
+      } catch (failure) {
+        if (!controller.signal.aborted) updateState(id, { ...errorState(failure), hasMore: false })
+      }
+    })
+
+    await Promise.allSettled(tasks)
+    if (controller.signal.aborted) return
+    const finalResults = aggregateFirstPage(firstPagesRef.current, 20)
+    setResults(finalResults)
     setBusy(false)
+    if (!finalResults.length) setError('没有解析到网页结果。可查看各引擎状态，或直接打开原生搜索页。')
+    else if (aiAvailable) await generateSummary(text, finalResults, controller.signal)
+  }
+
+  const loadMore = async () => {
+    if (!activeQuery || loadingMore) return
+    const controller = abortRef.current
+    if (!controller || controller.signal.aborted) return
+    const targets = engineStates.filter((state) => state.queryId === activeQuery.id && state.hasMore)
+    if (!targets.length) return
+    setLoadingMore(true)
+    const pages: EnginePageResult[] = []
+    await Promise.allSettled(targets.map(async (state) => {
+      const engine = activeEngines.find((item) => item.id === state.engineId)
+      if (!engine) return
+      const nextPage = state.page + 1
+      updateState(state.id, { status: 'loading' })
+      try {
+        const page = await searchEnginePage(engine, activeQuery, nextPage, activeQuery.id, controller.signal)
+        pages.push(page)
+        updateState(state.id, {
+          page: nextPage,
+          status: page.hasMore ? 'success' : 'exhausted',
+          resultCount: state.resultCount + page.results.length,
+          hasMore: page.hasMore,
+          nativeUrl: page.nativeUrl,
+        })
+      } catch (failure) {
+        updateState(state.id, { ...errorState(failure), hasMore: false })
+      }
+    }))
+    if (pages.length) {
+      setResults((previous) => appendPageResultsStable(previous, pages))
+      if (summaryStatus === 'done') setSummaryStale(true)
+    }
+    setLoadingMore(false)
+  }
+
+  const runExpandedSearch = async (suggestion: SearchSuggestion) => {
+    if (!activeQuery || expandedGroups.some((group) => group.query.text === suggestion.query)) return
+    const controller = abortRef.current
+    if (!controller || controller.signal.aborted) return
+    const query: SearchQuery = { id: queryId('expanded'), text: suggestion.query, kind: 'expanded', reason: suggestion.reason }
+    const states = initialEngineStates(activeEngines, query)
+    setExpandedGroups((groups) => [...groups, { query, results: [], states }])
+    const pages: EnginePageResult[] = []
+    await Promise.allSettled(activeEngines.map(async (engine) => {
+      const id = stateId(engine.id, query.id)
+      try {
+        const page = await searchEnginePage(engine, query, 1, activeQuery.id, controller.signal)
+        pages.push(page)
+        setExpandedGroups((groups) => groups.map((group) => group.query.id === query.id ? {
+          ...group,
+          results: aggregateFirstPage(pages, 20).filter((candidate) => !results.some((result) => result.url === candidate.url)),
+          states: group.states.map((state) => state.id === id ? {
+            ...state,
+            status: page.hasMore ? 'success' : 'exhausted',
+            resultCount: page.results.length,
+            hasMore: false,
+          } : state),
+        } : group))
+      } catch (failure) {
+        setExpandedGroups((groups) => groups.map((group) => group.query.id === query.id ? {
+          ...group,
+          states: group.states.map((state) => state.id === id ? { ...state, ...errorState(failure) } : state),
+        } : group))
+      }
+    }))
+    if (summaryStatus === 'done') setSummaryStale(true)
+  }
+
+  const stopOrClose = () => {
+    if (busy || summaryStatus === 'loading' || loadingMore) {
+      abortRef.current?.abort()
+      setBusy(false)
+      setLoadingMore(false)
+      if (summaryStatus === 'loading') setSummaryStatus('idle')
+      return
+    }
     setOpen(false)
   }
 
+  const summaryResults = [...results, ...expandedGroups.flatMap((group) => group.results)]
+  const citedResultIds = new Set(
+    [...summary.matchAll(/\[(\d+)]/g)]
+      .map((match) => summaryResults[Number(match[1]) - 1]?.id)
+      .filter((id): id is string => !!id),
+  )
+  const visibleResults = selection === 'aggregate'
+    ? results
+    : results.filter((result) => result.hits.some((hit) => hit.engineId === selection))
+
   return (
-    <div className={`search-wrap${open ? ' expanded' : ''}`}>
-      <form className="ai-search lg" onSubmit={ask}>
-        <span className="spark">✦</span>
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="问 AI 任何问题…"
-          autoFocus
-        />
-        <button className="ask" type="submit" disabled={busy} title="AI 搜索">
-          {busy ? <span className="ask-spinner" /> : <SearchIcon />}
+    <div className={`search-wrap result-first-search${open ? ' expanded' : ''}`}>
+      <form className="ai-search lg" onSubmit={submitSearch}>
+        <span className="spark">⌕</span>
+        <select className="search-engine-select" value={selection} onChange={(event) => setSelection(event.target.value)} aria-label="搜索范围">
+          <option value="aggregate">综合</option>
+          {enabledEngines.map((engine) => <option value={engine.id} key={engine.id}>{engine.name}</option>)}
+        </select>
+        <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="搜索网页…" autoFocus />
+        <label className="search-ai-toggle" title={model ? '自动生成 AI 总结' : '配置模型后可用'}>
+          <input
+            type="checkbox"
+            checked={config.aiSearchSummaryEnabled}
+            disabled={!model}
+            onChange={(event) => void onUpdate({ aiSearchSummaryEnabled: event.target.checked })}
+          />
+          AI
+        </label>
+        <button className="ask" type="submit" disabled={busy} title="搜索">
+          {busy ? <span className="ask-spinner" /> : SEARCH_ICON}
         </button>
       </form>
 
-      {open && (
-        <section className="ai-search-space lg lg-strong" aria-live="polite">
+      {open && activeQuery && (
+        <section className="ai-search-space web-search-space lg lg-strong" aria-live="polite">
           <header className="search-space-head">
-            <div className="search-space-title">
-              <span>AI 搜索空间</span>
-              <h2>{activeQuery}</h2>
-            </div>
-            <div className="search-space-actions">
-              {model && <span className="model-chip">{model.providerName}</span>}
-              <button className="mini" onClick={close}>
-                {busy ? '停止' : '收起'}
-              </button>
-            </div>
+            <div className="search-space-title"><span>网页搜索</span><h2>{activeQuery.text}</h2></div>
+            <button className="mini" type="button" onClick={stopOrClose}>
+              {busy || summaryStatus === 'loading' || loadingMore ? '停止' : '收起'}
+            </button>
           </header>
 
-          <div className="search-progress">
-            {stages.map((stage) => (
-              <div className={`search-step ${stage.state}`} key={stage.id}>
-                <span className="step-dot">{stageGlyph(stage.state)}</span>
-                <div>
-                  <b>{stage.label}</b>
-                  <small>{stage.detail ?? '等待中'}</small>
-                </div>
+          <div className="engine-status-grid">
+            {engineStates.map((state) => (
+              <div className={`engine-status ${state.status}`} key={state.id}>
+                <div><b>{state.engineName}</b><span>{state.status === 'loading' ? '搜索中…' : `${state.resultCount} 条`}</span></div>
+                {state.error && <small>{state.error}</small>}
+                <a href={createEngineSearchUrl(enabledEngines.find((engine) => engine.id === state.engineId) ?? activeEngines[0], activeQuery.text)} target="_blank" rel="noreferrer">打开原生结果 ↗</a>
               </div>
             ))}
           </div>
 
-          {(plan.queries.length > 0 || plan.engines.length > 0) && (
-            <div className="search-meta-row">
-              <div className="query-chips">
-                {plan.queries.map((query) => (
-                  <span key={query}>{query}</span>
-                ))}
-              </div>
-              <div className="engine-chips">
-                {plan.engines.map((engine) => (
-                  <span key={engine.id}>{engine.name}</span>
-                ))}
-              </div>
-            </div>
+          {error && <div className="ans-err web-search-error">{error}</div>}
+
+          {aiAvailable && (summaryStatus !== 'idle' || summary) && (
+            <article className={`search-summary-card${summaryStale ? ' stale' : ''}`}>
+              <header>
+                <div><b>AI 总结</b>{model && <span>{model.providerName}</span>}{summaryStale && <em>结果已更新</em>}</div>
+                <div>
+                  {summaryStale && <button type="button" onClick={() => void generateSummary(activeQuery.text, summaryResults, abortRef.current?.signal)}>重新总结</button>}
+                  <button type="button" onClick={() => setSummaryOpen((value) => !value)}>{summaryOpen ? '折叠' : '展开'}</button>
+                </div>
+              </header>
+              {summaryOpen && (
+                <div className="search-summary-body">
+                  {summaryStatus === 'loading' && !summary && <span>正在阅读当前可见结果…</span>}
+                  {summary && renderSummaryWithCitations(summary, summaryResults.slice(0, 12))}
+                  {summaryError && <span className="ans-err">{summaryError}</span>}
+                  {invalidCitation && <small>部分 AI 引用无法与当前结果匹配，已移除无效编号。</small>}
+                </div>
+              )}
+            </article>
           )}
 
-          <div className="search-workbench">
-            <article className="search-answer-panel">
-              <div className="panel-label">综合回答</div>
-              {err && <div className="ans-err">{err}</div>}
-              <div className="ans-body">
-                {answer || (busy ? '正在扩展搜索空间、读取信源…' : '本次搜索没有生成回答。')}
-              </div>
-            </article>
+          {suggestions.length > 0 && (
+            <section className="search-suggestions" aria-label="AI 补充搜索建议">
+              <b>可选的补充搜索</b>
+              <div>{suggestions.map((suggestion) => (
+                <button type="button" key={suggestion.id} onClick={() => void runExpandedSearch(suggestion)} disabled={expandedGroups.some((group) => group.query.text === suggestion.query)}>
+                  <span>{suggestion.query}</span><small>{suggestion.reason}</small>
+                </button>
+              ))}</div>
+            </section>
+          )}
 
-            <aside className="source-rail">
-              <div className="source-rail-head">
-                <b>信源</b>
-                <span>{sources.length ? `${sources.length} 个` : '等待中'}</span>
-              </div>
-              <div className="source-list">
-                {sources.length ? (
-                  sources.map((source, index) => (
-                    <a
-                      className={`source-card ${source.kind}`}
-                      key={source.id}
-                      href={source.url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <span className="source-index">{source.citationIndex ?? index + 1}</span>
-                      <div className="source-main">
-                        <strong>{source.title}</strong>
-                        <p>{source.snippet}</p>
-                        <div className="source-foot">
-                          <span>{source.displayUrl}</span>
-                          <i>{source.engineName}</i>
-                        </div>
-                      </div>
-                    </a>
-                  ))
-                ) : (
-                  <div className="source-empty">搜索开始后会在这里汇总可追溯信源。</div>
-                )}
-              </div>
-            </aside>
-          </div>
+          <main className="web-results-area">
+            <div className="web-results-head"><b>网页结果</b><span>{visibleResults.length} 条 · 原始关键词</span></div>
+            {visibleResults.length > 0 ? visibleResults.map((result) => {
+              const candidateIndex = summaryResults.slice(0, 12).findIndex((item) => item.id === result.id) + 1
+              const citationIndex = citedResultIds.has(result.id) ? candidateIndex : 0
+              return <SearchResultCard key={result.id} result={result} citationIndex={citationIndex || undefined} queryLabel="原始关键词" />
+            }) : <div className="source-empty">{busy ? '正在等待搜索引擎返回网页结果…' : '没有可显示的网页结果。'}</div>}
+            {canLoadMore && <button className="web-load-more" type="button" disabled={loadingMore} onClick={() => void loadMore()}>{loadingMore ? '正在加载…' : '加载更多结果'}</button>}
+          </main>
+
+          {expandedGroups.map((group) => (
+            <section className="expanded-result-group" key={group.query.id}>
+              <header><b>补充搜索：{group.query.text}</b><span>{group.query.reason}</span></header>
+              {group.results.length ? group.results.map((result) => (
+                <SearchResultCard key={result.id} result={result} queryLabel={`AI 建议：${group.query.text}`} />
+              )) : <div className="source-empty">正在检索这个补充方向，或暂时没有新的独立结果。</div>}
+            </section>
+          ))}
         </section>
       )}
     </div>

@@ -6,23 +6,26 @@ import type {
   BackgroundMode,
   FeedPlatformId,
   FeedPlatformSettings,
+  MaterialMode,
   ThemeMode,
+  ThemePresetId,
 } from '@/lib/types'
 import type { ModelCapability } from '@/lib/ai/types'
-import { DEFAULT_CONFIG } from '@/lib/defaults'
 import { localSet } from '@/lib/localStore'
 import { WALLPAPER_SOURCES, resolveWallpaper } from '@/lib/wallpaper'
 import { geocodeCity } from '@/lib/weather'
 import { COMMON_CURRENCIES, currencyLabel } from '@/lib/rate'
 import { exportConfig, importConfig } from '@/lib/storage'
 import { FEED_PLATFORM_META, FEED_PLATFORM_ORDER } from '@/lib/feedPlatforms'
+import { THEME_PRESET_ORDER, THEME_PRESETS, applyThemePreset } from '@/lib/themePresets'
 
 type UpdateConfig = (patch: Partial<AppConfig> | ((prev: AppConfig) => AppConfig)) => Promise<void>
 
-type TabKey = 'appearance' | 'background' | 'ai' | 'subscriptions' | 'widgets' | 'shortcuts' | 'data'
+type TabKey = 'appearance' | 'background' | 'search' | 'ai' | 'subscriptions' | 'widgets' | 'shortcuts' | 'data'
 const TABS: { key: TabKey; label: string; icon: string }[] = [
   { key: 'appearance', label: '外观', icon: '🎨' },
   { key: 'background', label: '背景', icon: '🖼️' },
+  { key: 'search', label: '搜索', icon: '🔎' },
   { key: 'ai', label: 'AI 模型', icon: '🤖' },
   { key: 'subscriptions', label: '订阅源', icon: '📡' },
   { key: 'widgets', label: '组件', icon: '🧩' },
@@ -132,6 +135,8 @@ export function SettingsModal({ config, onUpdate, onClose, inline = false }: Pro
   const updateBg = (patch: Partial<BackgroundConfig>) =>
     void onUpdate((prev) => ({ ...prev, background: { ...prev.background, ...patch } }))
   const setTheme = (theme: ThemeMode) => void onUpdate({ theme })
+  const setPreset = (presetId: ThemePresetId) =>
+    void onUpdate((prev) => applyThemePreset(prev, presetId))
 
   // ── 订阅源 ──
   const updateFeedPlatform = (id: FeedPlatformId, patch: Partial<FeedPlatformSettings>) =>
@@ -219,6 +224,23 @@ export function SettingsModal({ config, onUpdate, onClose, inline = false }: Pro
     updateModel(id, { capabilities: [...set] })
   }
   const setDefaultChat = (id: string) => void onUpdate((prev) => ({ ...prev, ai: { ...prev.ai, defaultChatModelId: id } }))
+
+  // ── 搜索 ──
+  const updateSearchEngine = (id: string, patch: Partial<(typeof config.searchEngines)[number]>) =>
+    void onUpdate((prev) => ({
+      ...prev,
+      searchMode: id === prev.searchEngineId && patch.enabled === false ? 'aggregate' : prev.searchMode,
+      searchEngines: prev.searchEngines.map((engine) => engine.id === id ? { ...engine, ...patch } : engine),
+    }))
+  const moveSearchEngine = (id: string, direction: -1 | 1) =>
+    void onUpdate((prev) => {
+      const ordered = [...prev.searchEngines].sort((a, b) => a.priority - b.priority)
+      const index = ordered.findIndex((engine) => engine.id === id)
+      const target = index + direction
+      if (index < 0 || target < 0 || target >= ordered.length) return prev
+      ;[ordered[index], ordered[target]] = [ordered[target], ordered[index]]
+      return { ...prev, searchEngines: ordered.map((engine, priority) => ({ ...engine, priority })) }
+    })
 
   // ── 背景 ──
   const onUploadBg = (file: File) => {
@@ -309,7 +331,8 @@ export function SettingsModal({ config, onUpdate, onClose, inline = false }: Pro
       flash('导入失败：JSON 解析错误')
     }
   }
-  const resetAppearance = () => void onUpdate((prev) => ({ ...prev, appearance: DEFAULT_CONFIG.appearance }))
+  const resetAppearance = () =>
+    void onUpdate((prev) => applyThemePreset(prev, prev.themePresetId))
 
   const modelLabel = (id?: string) => config.ai.models.find((x) => x.id === id)?.label ?? '未设置'
 
@@ -327,6 +350,35 @@ export function SettingsModal({ config, onUpdate, onClose, inline = false }: Pro
       <div className="settings-body">
         {tab === 'appearance' && (
           <>
+            <section className="settings-section">
+              <div className="settings-section-title">主题预设</div>
+              <div className="theme-preset-grid">
+                {THEME_PRESET_ORDER.map((presetId) => {
+                  const preset = THEME_PRESETS[presetId]
+                  const on = config.themePresetId === presetId
+                  return (
+                    <button
+                      key={preset.id}
+                      className={`theme-preset-card${on ? ' on' : ''}`}
+                      onClick={() => setPreset(preset.id)}
+                    >
+                      <span className="theme-preset-swatches">
+                        {preset.preview.map((color) => (
+                          <i key={color} style={{ background: color }} />
+                        ))}
+                      </span>
+                      <span className="theme-preset-copy">
+                        <b>{preset.name}</b>
+                        <small>{preset.description}</small>
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="set-hint theme-preset-hint">
+                切换预设会批量应用外观、明暗模式和背景；下方颜色、透明度、圆角与阴影仍可继续微调。
+              </p>
+            </section>
             <section className="settings-section">
               <div className="settings-section-title">主题</div>
               <div className="segmented">
@@ -348,11 +400,18 @@ export function SettingsModal({ config, onUpdate, onClose, inline = false }: Pro
               </div>
             </section>
             <section className="settings-section">
-              <div className="settings-section-title">玻璃</div>
+              <div className="settings-section-title">材质</div>
+              <div className="segmented material-segmented">
+                {(['glass', 'soft'] as MaterialMode[]).map((mode) => (
+                  <button key={mode} className={a.material === mode ? 'on' : ''} onClick={() => updateAppearance({ material: mode })}>
+                    {mode === 'glass' ? '玻璃' : '柔软'}
+                  </button>
+                ))}
+              </div>
               <div className="setting-grid">
-                <Slider label="透明度" value={a.glassOpacity} min={0.04} max={0.7} step={0.01} suffix="%" onChange={(v) => updateAppearance({ glassOpacity: v })} />
-                <Slider label="悬停亮度" value={a.glassHoverOpacity} min={0.06} max={0.9} step={0.01} suffix="%" onChange={(v) => updateAppearance({ glassHoverOpacity: v })} />
-                <Slider label="卡片透明度" value={a.cardOpacity} min={0} max={0.45} step={0.01} suffix="%" onChange={(v) => updateAppearance({ cardOpacity: v })} />
+                <Slider label="透明度" value={a.glassOpacity} min={0.04} max={1} step={0.01} suffix="%" onChange={(v) => updateAppearance({ glassOpacity: v })} />
+                <Slider label="悬停亮度" value={a.glassHoverOpacity} min={0.06} max={1} step={0.01} suffix="%" onChange={(v) => updateAppearance({ glassHoverOpacity: v })} />
+                <Slider label="卡片透明度" value={a.cardOpacity} min={0} max={0.95} step={0.01} suffix="%" onChange={(v) => updateAppearance({ cardOpacity: v })} />
                 <Slider label="边框强度" value={a.borderOpacity} min={0.04} max={0.8} step={0.01} suffix="%" onChange={(v) => updateAppearance({ borderOpacity: v })} />
                 <Slider label="玻璃模糊" value={a.glassBlur} min={0} max={48} step={1} suffix="px" onChange={(v) => updateAppearance({ glassBlur: v })} />
                 <Slider label="色彩饱和" value={a.saturation} min={80} max={240} step={5} suffix="%" onChange={(v) => updateAppearance({ saturation: v })} />
@@ -367,7 +426,7 @@ export function SettingsModal({ config, onUpdate, onClose, inline = false }: Pro
                 <Slider label="内容宽度" value={a.contentWidth} min={1080} max={1500} step={10} suffix="px" onChange={(v) => updateAppearance({ contentWidth: v })} />
               </div>
               <div style={{ marginTop: 12 }}>
-                <button className="settings-btn" onClick={resetAppearance}>恢复默认外观</button>
+                <button className="settings-btn" onClick={resetAppearance}>恢复当前主题默认</button>
               </div>
             </section>
           </>
@@ -436,11 +495,67 @@ export function SettingsModal({ config, onUpdate, onClose, inline = false }: Pro
           </>
         )}
 
+        {tab === 'search' && (
+          <>
+            <section className="settings-section">
+              <div className="settings-section-title">默认检索方式</div>
+              <p className="set-hint">综合模式会并行搜索所有启用引擎并合并去重；也可以固定使用一个引擎。</p>
+              <div className="row">
+                <select
+                  value={config.searchMode === 'aggregate' ? 'aggregate' : config.searchEngineId}
+                  onChange={(event) => {
+                    const value = event.target.value
+                    if (value === 'aggregate') void onUpdate({ searchMode: 'aggregate' })
+                    else void onUpdate({ searchMode: 'single', searchEngineId: value })
+                  }}
+                >
+                  <option value="aggregate">综合搜索</option>
+                  {config.searchEngines.filter((engine) => engine.enabled).map((engine) => (
+                    <option value={engine.id} key={engine.id}>{engine.name}</option>
+                  ))}
+                </select>
+                <label className="mini-toggle">
+                  <input type="checkbox" checked={config.aiSearchSummaryEnabled} onChange={(event) => void onUpdate({ aiSearchSummaryEnabled: event.target.checked })} />
+                  自动 AI 总结
+                </label>
+              </div>
+            </section>
+            <section className="settings-section">
+              <div className="settings-section-title">搜索引擎</div>
+              <p className="set-hint">调整综合搜索的启用范围和结果融合顺序。至少保留一个引擎。</p>
+              <div className="search-engine-settings">
+                {[...config.searchEngines].sort((a, b) => a.priority - b.priority).map((engine, index, ordered) => {
+                  const enabledCount = config.searchEngines.filter((item) => item.enabled).length
+                  return (
+                    <div className="provider-card" key={engine.id}>
+                      <div className="row">
+                        <b>{engine.name}</b>
+                        <span className="faint grow">{engine.urlTemplate}</span>
+                        <button className="set-mini" disabled={index === 0} onClick={() => moveSearchEngine(engine.id, -1)} aria-label={`上移 ${engine.name}`}>↑</button>
+                        <button className="set-mini" disabled={index === ordered.length - 1} onClick={() => moveSearchEngine(engine.id, 1)} aria-label={`下移 ${engine.name}`}>↓</button>
+                        <label className="mini-toggle">
+                          <input
+                            type="checkbox"
+                            checked={engine.enabled}
+                            disabled={engine.enabled && enabledCount === 1}
+                            onChange={(event) => updateSearchEngine(engine.id, { enabled: event.target.checked })}
+                          />启用
+                        </label>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+              <p className="set-hint">搜索需要读取结果页，因此扩展保留全部网站访问权限；后台会拒绝本机、私网和非标准端口地址。</p>
+            </section>
+          </>
+        )}
+
         {tab === 'ai' && (
           <>
             <section className="settings-section">
               <div className="settings-section-title">提供方</div>
-              <p className="set-hint">统一 OpenAI 兼容协议，填 Base URL 与 API Key。</p>
+              <p className="set-hint">统一 OpenAI 兼容协议，填 Base URL 与 API Key。Key 仅保存在当前设备，不随浏览器账号同步。</p>
               {config.ai.providers.map((p) => (
                 <div className="provider-card" key={p.id}>
                   <div className="row">

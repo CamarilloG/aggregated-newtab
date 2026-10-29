@@ -11,6 +11,18 @@ import * as countdown from './countdown'
 import * as rate from './rate'
 import * as hitokoto from './hitokoto'
 import * as pomodoro from './pomodoro'
+import * as habit from './habit'
+import * as toolbox from './toolbox'
+import * as qrcode from './qrcode'
+import * as color from './color'
+import * as timestamp from './timestamp'
+import * as regex from './regex'
+import * as data from './data'
+import * as crop from './crop'
+import * as hash from './hash'
+import * as markdown from './markdown'
+import * as unit from './unit'
+import * as diff from './diff'
 
 /** 一个小组件模块：磁贴（展示信息）+ 可选详情面板（详细信息）。 */
 export interface WidgetModule {
@@ -29,6 +41,18 @@ export const WIDGET_MODULES: Record<WidgetType, WidgetModule> = {
   rate: { Tile: rate.Tile, Panel: rate.Panel },
   hitokoto: { Tile: hitokoto.Tile, Panel: hitokoto.Panel },
   pomodoro: { Tile: pomodoro.Tile, Panel: pomodoro.Panel },
+  habit: { Tile: habit.Tile, Panel: habit.Panel },
+  toolbox: { Tile: toolbox.Tile, Panel: toolbox.Panel },
+  qrcode: { Tile: qrcode.Tile, Panel: qrcode.Panel },
+  color: { Tile: color.Tile, Panel: color.Panel },
+  timestamp: { Tile: timestamp.Tile, Panel: timestamp.Panel },
+  regex: { Tile: regex.Tile, Panel: regex.Panel },
+  data: { Tile: data.Tile, Panel: data.Panel },
+  crop: { Tile: crop.Tile, Panel: crop.Panel },
+  hash: { Tile: hash.Tile, Panel: hash.Panel },
+  markdown: { Tile: markdown.Tile, Panel: markdown.Panel },
+  unit: { Tile: unit.Tile, Panel: unit.Panel },
+  diff: { Tile: diff.Tile, Panel: diff.Panel },
 }
 
 /** 该类型是否可展开详情（存在 Panel 即可）。 */

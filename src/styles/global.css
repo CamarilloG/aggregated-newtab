@@ -12,13 +12,21 @@ body {
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter',
-    'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  font-family: var(--font-body);
   color: var(--text);
   background: linear-gradient(160deg, var(--wall-base-1), var(--wall-base-2));
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-heading);
 }
 
 #root {
@@ -46,6 +54,15 @@ body {
 }
 html:not([data-bg='gradient']) .app-bg::before {
   display: none;
+}
+html[data-theme-preset='soft-serenity'] .app-bg::before {
+  display: block;
+  background:
+    radial-gradient(34% 34% at 78% 34%, var(--bloom-1), transparent 66%),
+    radial-gradient(30% 30% at 22% 68%, var(--bloom-2), transparent 64%),
+    radial-gradient(28% 28% at 53% 48%, var(--bloom-3), transparent 66%);
+  filter: blur(54px) saturate(112%);
+  opacity: 0.82;
 }
 
 /* 背景层（图片 / 纯色）+ 可读性遮罩 */
@@ -100,15 +117,15 @@ button {
 
 /* 液态玻璃材质：所有卡片/面板的基类 */
 .lg {
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
+  background: var(--material-bg);
+  border: 1px solid var(--material-border);
   border-radius: var(--radius);
-  backdrop-filter: blur(var(--blur)) saturate(var(--glass-saturation));
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--glass-saturation));
-  box-shadow: var(--glass-shadow), var(--glass-inset);
+  backdrop-filter: var(--material-backdrop-filter);
+  -webkit-backdrop-filter: var(--material-backdrop-filter);
+  box-shadow: var(--material-shadow), var(--material-inset);
 }
 .lg-strong {
-  background: var(--glass-strong);
+  background: var(--material-bg-strong);
 }
 
 .muted {
@@ -128,7 +145,8 @@ button {
   padding: 4px 9px;
   border-radius: var(--radius-pill);
   color: var(--text);
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(8px);
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
+  box-shadow: var(--control-shadow);
+  backdrop-filter: var(--material-backdrop-filter);
 }

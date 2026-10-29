@@ -7,9 +7,14 @@ import type { AISettings, ChatMessage, ChatOptions, ResolvedModel } from './type
  * 把 AISettings + 模型 id 解析为可调用目标。
  * 找不到模型、提供方未启用或未填 apiKey 时返回 null（调用方据此给出提示）。
  */
-export function resolveModel(ai: AISettings, modelId?: string): ResolvedModel | null {
+export function resolveModel(
+  ai: AISettings,
+  modelId?: string,
+  capability: AISettings['models'][number]['capabilities'][number] = 'chat',
+): ResolvedModel | null {
   const id = modelId ?? ai.defaultChatModelId
-  const model = ai.models.find((m) => m.id === id) ?? ai.models[0]
+  const model = ai.models.find((item) => item.id === id && item.capabilities.includes(capability))
+    ?? ai.models.find((item) => item.capabilities.includes(capability))
   if (!model) return null
   const provider = ai.providers.find((p) => p.id === model.providerId)
   if (!provider || !provider.enabled || !provider.apiKey.trim()) return null

@@ -1,9 +1,12 @@
 import type { AISettings } from './ai/types'
 
 export type ThemeMode = 'dark' | 'light' | 'system'
+export type ThemePresetId = 'liquid-glass' | 'soft-serenity'
+export type MaterialMode = 'glass' | 'soft'
 
 /** 新标签页整体视觉外观 */
 export interface AppearanceSettings {
+  material: MaterialMode
   accentColor: string
   accentColor2: string
   biliColor: string
@@ -61,6 +64,18 @@ export type WidgetType =
   | 'countdown'
   | 'hitokoto'
   | 'pomodoro'
+  | 'habit'
+  | 'toolbox'
+  | 'qrcode'
+  | 'color'
+  | 'timestamp'
+  | 'regex'
+  | 'data'
+  | 'crop'
+  | 'hash'
+  | 'markdown'
+  | 'unit'
+  | 'diff'
 
 /** 组件尺寸：小=正方形(1×1)，中=矩形(2×1)，大=双倍(2×2) */
 export type WidgetSize = 'small' | 'medium' | 'large'
@@ -120,6 +135,19 @@ export interface BiliUpdate {
   views?: string
   danmaku?: string
   living?: boolean
+}
+
+/** B站动态分页游标：全部关注用 offset；按订阅 UP 拉取时每个 UP 独立保存 offset。 */
+export interface BiliUpdatesCursor {
+  offset?: string
+  midOffsets?: Record<string, string>
+  exhaustedMids?: string[]
+}
+
+export interface BiliUpdatesPage {
+  items: BiliUpdate[]
+  cursor?: BiliUpdatesCursor
+  hasMore: boolean
 }
 
 /** B站关注的 UP 主（来自关注列表） */
@@ -203,7 +231,11 @@ export interface SearchEngine {
   id: string
   name: string
   urlTemplate: string
+  enabled: boolean
+  priority: number
 }
+
+export type SearchModePreference = 'aggregate' | 'single'
 
 /** 背景模式 */
 export type BackgroundMode = 'gradient' | 'solid' | 'image' | 'api'
@@ -226,9 +258,12 @@ export interface BackgroundConfig {
 export interface AppConfig {
   version: number
   theme: ThemeMode
+  themePresetId: ThemePresetId
   appearance: AppearanceSettings
   background: BackgroundConfig
   searchEngineId: string
+  searchMode: SearchModePreference
+  aiSearchSummaryEnabled: boolean
   searchEngines: SearchEngine[]
   shortcuts: Shortcut[]
   widgets: WidgetInstance[]
